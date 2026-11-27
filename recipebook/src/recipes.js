@@ -774,7 +774,7 @@ var recipes = [
         "total_time": "60",
         "date_added": "05/09/2022",
         "contributor": "Eric Tilford",
-        "serves": "6",
+        "serves": "~8 servings",
         "images": ["greenbeancasserole.jpg"],
         "id": "green-bean-casserole"
     },
