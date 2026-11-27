@@ -751,7 +751,7 @@ var recipes = [
             "In a large pot, bring ~&frac12; gal water to a boil and add ~1 Tbs salt. Add green beans and cook until blanched, ~8-10 minutes.",
             "Remove beans and place into ice water, removing and draining after 5-10 minutes.",
             "In a large skillet add butter and cook onions and garlic on medium-high 4-5 minutes or until soft.",
-            "Add mushroom, ~1 tsp salt and pepper and cook 1-2 minutes.",
+            "Add mushroom, salt, pepper, and cook 1-2 minutes.",
             "Add flour, stirring until combined, and cook ~2 minutes.",
             "Add chicken broth, stir, add half-and-half, and stir.",
             "Simmer until mixture thickens, stirring occasionally (~8 minutes) and remove mixture from heat.",
