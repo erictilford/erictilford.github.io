@@ -736,8 +736,9 @@ var recipes = [
             "2 Tbs all-purpose flour",
             "1 cup chicken broth",
             "1 cup half-and-half",
+            "1 tsp salt",
+            "&frac12; tsp ground black pepper",
             "~&frac12; cup panko breadcrumbs",
-            "salt, pepper",
             "!Fried Onions:",
             "2 large or 3 small yellow onions, chopped",
             "2 cups flour",
@@ -765,7 +766,8 @@ var recipes = [
             "When golden brown, remove and place onto paper towel and add salt."
         ],
         "notes": [
-            "For a crunchier topping, use store-bought French-fried onions."
+            "For a crunchier topping, use store-bought French-fried onions.",
+            "Regrigerate before adding breadcrumbs to prepare a day ahead."
         ],
         "tags": ["Holiday", "Sides"],
         "hands_on_time": "30",
