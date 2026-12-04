@@ -1,0 +1,5 @@
+## Interface: 16001
+## Title: Serugai Forever
+## Notes: Opens a simple Hello World! window with /sf
+
+core.lua
