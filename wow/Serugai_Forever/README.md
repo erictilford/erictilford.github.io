@@ -1,6 +1,6 @@
 # Serugai Forever
 
-A minimal World of Warcraft addon that opens a movable window containing `Hello World!`.
+A World of Warcraft addon containing a launcher for future games and tools.
 
 ## Usage
 
@@ -10,7 +10,7 @@ Run:
 /sf
 ```
 
-Running `/sf` again while the window is open closes it. The window can also be closed with its standard X button.
+Use the **Soundboard** entry to open the murloc soundboard. Clicking the large murloc plays a random murloc sound. Use **Back** to return to the launcher.
 
 ## Installation
 
@@ -23,9 +23,10 @@ Running `/sf` again while the window is open closes it. The window can also be c
 2. Start or restart World of Warcraft.
 3. Enable **Serugai Forever** from the AddOns menu.
 
-No custom artwork or other files are required.
+No custom artwork or sound files are required.
 
 ## Files
 
-- `core.lua` — window and slash command
-- `Serugai_Forever.toc` — addon metadata
+- `core.lua` — launcher window and slash command
+- `soundboard.lua` — murloc soundboard pane
+- `Serugai_Forever.toc` — addon metadata and Lua load order

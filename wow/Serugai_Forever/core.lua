@@ -1,24 +1,99 @@
-local window = CreateFrame("Frame", "SerugaiForeverWindow", UIParent, "BasicFrameTemplateWithInset")
-window:SetSize(320, 180)
-window:SetPoint("CENTER")
-window:SetMovable(true)
-window:EnableMouse(true)
-window:RegisterForDrag("LeftButton")
-window:SetScript("OnDragStart", window.StartMoving)
-window:SetScript("OnDragStop", window.StopMovingOrSizing)
-window:Hide()
+SerugaiForever = SerugaiForever or {}
 
-window.TitleText:SetText("Serugai Forever")
+function SerugaiForever.PlayUISound()
+    if PlaySoundKitID then
+        PlaySoundKitID(1115, "SFX", false)
+    elseif PlaySound then
+        PlaySound(1115, "SFX", false)
+    end
+end
 
-local message = window:CreateFontString(nil, "OVERLAY", "GameFontHighlightLarge")
-message:SetPoint("CENTER", 0, 0)
-message:SetText("Hello World!")
+function SerugaiForever.PlayCharacterOpenSound()
+    if PlaySoundKitID then
+        PlaySoundKitID(839, "SFX", false)
+    elseif PlaySound then
+        PlaySound(839, "SFX", false)
+    end
+end
+
+function SerugaiForever.PlayCloseSound()
+    -- IG_MAINMENU_CLOSE is the standard close/chime-style window SoundKit.
+    if PlaySoundKitID then
+        PlaySoundKitID(840, "SFX", false)
+    elseif PlaySound then
+        PlaySound(840, "SFX", false)
+    end
+end
+
+local mainWindow = CreateFrame("Frame", "SerugaiForeverWindow", UIParent, "BasicFrameTemplateWithInset")
+mainWindow:SetSize(500, 420)
+mainWindow:SetPoint("CENTER")
+mainWindow:SetMovable(true)
+mainWindow:EnableMouse(true)
+mainWindow:RegisterForDrag("LeftButton")
+mainWindow:SetScript("OnDragStart", mainWindow.StartMoving)
+mainWindow:SetScript("OnDragStop", mainWindow.StopMovingOrSizing)
+mainWindow:Hide()
+mainWindow.TitleText:SetText("Serugai Forever")
+
+SerugaiForever.mainWindow = mainWindow
+
+function SerugaiForever.CopyPosition(source, target)
+    local point, _, relativePoint, x, y = source:GetPoint()
+    target:ClearAllPoints()
+    target:SetPoint(point, UIParent, relativePoint, x, y)
+end
+
+local soundboardButton = CreateFrame("Button", nil, mainWindow)
+soundboardButton:SetSize(64, 64)
+soundboardButton:SetPoint("TOPLEFT", 30, -76)
+soundboardButton:SetNormalTexture("Interface\\Icons\\INV_Misc_MonsterHead_02")
+soundboardButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+
+soundboardButton.title = soundboardButton:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+soundboardButton.title:SetPoint("LEFT", soundboardButton, "RIGHT", 16, 12)
+soundboardButton.title:SetText("Soundboard")
+
+soundboardButton.description = soundboardButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+soundboardButton.description:SetPoint("TOPLEFT", soundboardButton.title, "BOTTOMLEFT", 0, -6)
+soundboardButton.description:SetText("description text")
+
+soundboardButton:SetScript("OnClick", function()
+    if SerugaiForever.soundboard then
+        SerugaiForever.PlayUISound()
+        SerugaiForever.CopyPosition(mainWindow, SerugaiForever.soundboard)
+        mainWindow:Hide()
+        SerugaiForever.soundboard:Show()
+    end
+end)
+
+if mainWindow.CloseButton then
+    mainWindow.CloseButton:SetScript("OnClick", function()
+        SerugaiForever.PlayCloseSound()
+        mainWindow:Hide()
+    end)
+end
 
 SLASH_SERUGAIFOREVER1 = "/sf"
 SlashCmdList["SERUGAIFOREVER"] = function()
-    if window:IsShown() then
-        window:Hide()
+    if mainWindow:IsShown() or (SerugaiForever.soundboard and SerugaiForever.soundboard:IsShown()) then
+        SerugaiForever.PlayCloseSound()
+        mainWindow:Hide()
+        if SerugaiForever.soundboard then
+            SerugaiForever.soundboard:Hide()
+        end
     else
-        window:Show()
+        SerugaiForever.PlayCharacterOpenSound()
+        mainWindow:Show()
     end
 end
+
+local addonName = "|cff46d0c6Serugai Forever|r"
+local loader = CreateFrame("Frame")
+loader:RegisterEvent("ADDON_LOADED")
+loader:SetScript("OnEvent", function(self, event, loadedAddonName)
+    if loadedAddonName == "Serugai_Forever" then
+        print(addonName .. " loaded successfully! Use |cff46d0c6/sf|r to open the window.")
+        loader:UnregisterEvent("ADDON_LOADED")
+    end
+end)

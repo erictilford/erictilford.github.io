@@ -1,5 +1,6 @@
 ## Interface: 16001
 ## Title: Serugai Forever
-## Notes: Opens a simple Hello World! window with /sf
+## Notes: Opens a murloc soundboard and future games with /sf
 
 core.lua
+soundboard.lua
