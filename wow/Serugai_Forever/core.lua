@@ -26,7 +26,7 @@ function SerugaiForever.PlayCloseSound()
 end
 
 local mainWindow = CreateFrame("Frame", "SerugaiForeverWindow", UIParent, "BasicFrameTemplateWithInset")
-mainWindow:SetSize(500, 375)
+mainWindow:SetSize(640, 480)
 mainWindow:SetPoint("CENTER")
 mainWindow:SetMovable(true)
 mainWindow:EnableMouse(true)
@@ -35,6 +35,10 @@ mainWindow:SetScript("OnDragStart", mainWindow.StartMoving)
 mainWindow:SetScript("OnDragStop", mainWindow.StopMovingOrSizing)
 mainWindow:Hide()
 mainWindow.TitleText:SetText("Serugai Forever")
+
+local mainBackground = mainWindow:CreateTexture(nil, "BACKGROUND")
+mainBackground:SetAllPoints(mainWindow)
+mainBackground:SetTexture("Interface\\AddOns\\Serugai_Forever\\assets\\main-background.png")
 
 SerugaiForever.mainWindow = mainWindow
 
@@ -67,30 +71,46 @@ soundboardButton:SetScript("OnClick", function()
     end
 end)
 
-if mainWindow.CloseButton then
-    mainWindow.CloseButton:SetSize(22, 22)
-    local point, relativeTo, relativePoint, xOffset, yOffset = mainWindow.CloseButton:GetPoint()
-    mainWindow.CloseButton:ClearAllPoints()
-    mainWindow.CloseButton:SetPoint(point, relativeTo, relativePoint, (xOffset or 0) - 2, (yOffset or 0) - 3)
-    mainWindow.CloseButton:SetScript("OnClick", function()
+function SerugaiForever.ConfigureCloseButton(frame, size, xOffset, yOffset)
+    if not frame.CloseButton then
+        return
+    end
+
+    frame.CloseButton:SetSize(size, size)
+
+    local point, relativeTo, relativePoint, currentX, currentY = frame.CloseButton:GetPoint()
+    if point then
+        frame.CloseButton:ClearAllPoints()
+        frame.CloseButton:SetPoint(point, relativeTo, relativePoint, (currentX or 0) + xOffset, (currentY or 0) + yOffset)
+    end
+
+    frame.CloseButton:SetScript("OnClick", function()
         SerugaiForever.PlayCloseSound()
-        mainWindow:Hide()
+        frame:Hide()
     end)
 end
 
-SLASH_SERUGAIFOREVER1 = "/sf"
-SlashCmdList["SERUGAIFOREVER"] = function()
+function SerugaiForever.HideAllWindows()
+    mainWindow:Hide()
+    if SerugaiForever.soundboard then
+        SerugaiForever.soundboard:Hide()
+    end
+end
+
+function SerugaiForever.ToggleWindows()
     if mainWindow:IsShown() or (SerugaiForever.soundboard and SerugaiForever.soundboard:IsShown()) then
         SerugaiForever.PlayCloseSound()
-        mainWindow:Hide()
-        if SerugaiForever.soundboard then
-            SerugaiForever.soundboard:Hide()
-        end
+        SerugaiForever.HideAllWindows()
     else
         SerugaiForever.PlayCharacterOpenSound()
         mainWindow:Show()
     end
 end
+
+SerugaiForever.ConfigureCloseButton(mainWindow, 22, -2, -3)
+
+SLASH_SERUGAIFOREVER1 = "/sf"
+SlashCmdList["SERUGAIFOREVER"] = SerugaiForever.ToggleWindows
 
 local addonName = "|cff46d0c6Serugai Forever|r"
 local loader = CreateFrame("Frame")

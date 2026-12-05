@@ -13,21 +13,12 @@ soundboard.TitleText:SetText("Serugai Forever - Soundboard")
 
 SerugaiForever.soundboard = soundboard
 
-if soundboard.CloseButton then
-    soundboard.CloseButton:SetSize(22, 22)
-    local point, relativeTo, relativePoint, xOffset, yOffset = soundboard.CloseButton:GetPoint()
-    soundboard.CloseButton:ClearAllPoints()
-    soundboard.CloseButton:SetPoint(point, relativeTo, relativePoint, (xOffset or 0) - 2, (yOffset or 0) - 2)
-    soundboard.CloseButton:SetScript("OnClick", function()
-        SerugaiForever.PlayCloseSound()
-        soundboard:Hide()
-    end)
-end
+SerugaiForever.ConfigureCloseButton(soundboard, 22, -2, -3)
 
-local backButton = CreateFrame("Button", nil, soundboard, "UIPanelButtonTemplate")
-backButton:SetSize(80, 24)
-backButton:SetPoint("BOTTOMLEFT", 16, 16)
-backButton:SetText("Back")
+local mainMenuButton = CreateFrame("Button", nil, soundboard, "UIPanelButtonTemplate")
+mainMenuButton:SetSize(98, 22)
+mainMenuButton:SetPoint("TOPLEFT", 0, 0)
+mainMenuButton:SetText("Main Menu")
 
 local function soundsEnabled()
     if C_CVar and C_CVar.GetCVar then
@@ -136,7 +127,7 @@ createSoundButton("Interface\\Icons\\INV_Misc_Bell_01", "Ready Check", 145, -95,
     playKit(8960)
 end)
 
-backButton:SetScript("OnClick", function()
+mainMenuButton:SetScript("OnClick", function()
     if SerugaiForever.mainWindow then
         SerugaiForever.PlayCharacterOpenSound()
         SerugaiForever.CopyPosition(soundboard, SerugaiForever.mainWindow)
