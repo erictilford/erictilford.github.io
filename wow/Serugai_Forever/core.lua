@@ -26,7 +26,9 @@ function SerugaiForever.PlayCloseSound()
 end
 
 local mainWindow = CreateFrame("Frame", "SerugaiForeverWindow", UIParent, "BasicFrameTemplateWithInset")
-mainWindow:SetSize(640, 480)
+mainWindow:SetSize(500, 375)
+mainWindow:SetFrameStrata("FULLSCREEN_DIALOG")
+mainWindow:SetFrameLevel(100)
 mainWindow:SetPoint("CENTER")
 mainWindow:SetMovable(true)
 mainWindow:EnableMouse(true)
@@ -35,10 +37,6 @@ mainWindow:SetScript("OnDragStart", mainWindow.StartMoving)
 mainWindow:SetScript("OnDragStop", mainWindow.StopMovingOrSizing)
 mainWindow:Hide()
 mainWindow.TitleText:SetText("Serugai Forever")
-
-local mainBackground = mainWindow:CreateTexture(nil, "BACKGROUND")
-mainBackground:SetAllPoints(mainWindow)
-mainBackground:SetTexture("Interface\\AddOns\\Serugai_Forever\\assets\\main-background.png")
 
 SerugaiForever.mainWindow = mainWindow
 
@@ -50,7 +48,7 @@ end
 
 local soundboardButton = CreateFrame("Button", nil, mainWindow)
 soundboardButton:SetSize(64, 64)
-soundboardButton:SetPoint("TOPLEFT", 30, -76)
+soundboardButton:SetPoint("TOPLEFT", 30, -46) -- widget icon; text anchors to this button
 soundboardButton:SetNormalTexture("Interface\\Icons\\INV_Misc_MonsterHead_02")
 soundboardButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 
@@ -107,7 +105,20 @@ function SerugaiForever.ToggleWindows()
     end
 end
 
+function SerugaiForever.ConfigureTitlePosition(frame, yOffset)
+    if not frame.TitleText then
+        return
+    end
+
+    local point, relativeTo, relativePoint, xOffset, currentY = frame.TitleText:GetPoint()
+    if point then
+        frame.TitleText:ClearAllPoints()
+        frame.TitleText:SetPoint(point, relativeTo, relativePoint, xOffset or 0, (currentY or 0) + yOffset)
+    end
+end
+
 SerugaiForever.ConfigureCloseButton(mainWindow, 22, -2, -3)
+SerugaiForever.ConfigureTitlePosition(mainWindow, -1)
 
 SLASH_SERUGAIFOREVER1 = "/sf"
 SlashCmdList["SERUGAIFOREVER"] = SerugaiForever.ToggleWindows
