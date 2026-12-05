@@ -26,7 +26,7 @@ function SerugaiForever.PlayCloseSound()
 end
 
 local mainWindow = CreateFrame("Frame", "SerugaiForeverWindow", UIParent, "BasicFrameTemplateWithInset")
-mainWindow:SetSize(500, 420)
+mainWindow:SetSize(500, 375)
 mainWindow:SetPoint("CENTER")
 mainWindow:SetMovable(true)
 mainWindow:EnableMouse(true)
@@ -68,6 +68,10 @@ soundboardButton:SetScript("OnClick", function()
 end)
 
 if mainWindow.CloseButton then
+    mainWindow.CloseButton:SetSize(22, 22)
+    local point, relativeTo, relativePoint, xOffset, yOffset = mainWindow.CloseButton:GetPoint()
+    mainWindow.CloseButton:ClearAllPoints()
+    mainWindow.CloseButton:SetPoint(point, relativeTo, relativePoint, (xOffset or 0) - 2, (yOffset or 0) - 3)
     mainWindow.CloseButton:SetScript("OnClick", function()
         SerugaiForever.PlayCloseSound()
         mainWindow:Hide()

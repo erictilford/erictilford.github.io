@@ -1,7 +1,7 @@
 SerugaiForever = SerugaiForever or {}
 
 local soundboard = CreateFrame("Frame", "SerugaiForeverSoundboard", UIParent, "BasicFrameTemplateWithInset")
-soundboard:SetSize(500, 420)
+soundboard:SetSize(500, 375)
 soundboard:SetPoint("CENTER")
 soundboard:SetMovable(true)
 soundboard:EnableMouse(true)
@@ -14,6 +14,10 @@ soundboard.TitleText:SetText("Serugai Forever - Soundboard")
 SerugaiForever.soundboard = soundboard
 
 if soundboard.CloseButton then
+    soundboard.CloseButton:SetSize(22, 22)
+    local point, relativeTo, relativePoint, xOffset, yOffset = soundboard.CloseButton:GetPoint()
+    soundboard.CloseButton:ClearAllPoints()
+    soundboard.CloseButton:SetPoint(point, relativeTo, relativePoint, (xOffset or 0) - 2, (yOffset or 0) - 2)
     soundboard.CloseButton:SetScript("OnClick", function()
         SerugaiForever.PlayCloseSound()
         soundboard:Hide()
