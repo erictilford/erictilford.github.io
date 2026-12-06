@@ -39,14 +39,14 @@ header:SetBackdropBorderColor(0.65, 0.65, 0.65, 1)
 local mineCounter = header:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
 mineCounter:SetPoint("LEFT", header, "LEFT", 8, 0)
 mineCounter:SetText("010")
-mineCounter:SetFont(STANDARD_TEXT_FONT, 18, "OUTLINE")
-mineCounter:SetTextColor(0.95, 0.32, 0.32)
+mineCounter:SetFont(STANDARD_TEXT_FONT, 28, "OUTLINE")
+mineCounter:SetTextColor(0.70, 0.20, 0.20)
 
 local timerText = header:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
 timerText:SetPoint("RIGHT", header, "RIGHT", -8, 0)
 timerText:SetText("000")
-timerText:SetFont(STANDARD_TEXT_FONT, 18, "OUTLINE")
-timerText:SetTextColor(0.95, 0.32, 0.32)
+timerText:SetFont(STANDARD_TEXT_FONT, 28, "OUTLINE")
+timerText:SetTextColor(0.70, 0.20, 0.20)
 
 local faceButton = CreateFrame("Button", nil, header)
 faceButton:SetSize(34, 34)
@@ -85,9 +85,9 @@ leaderboard.title:SetText("Top 10 Scores")
 local scoreLines = {}
 for i = 1, 10 do
     local line = leaderboard:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    line:SetPoint("TOPLEFT", 8, -29 - (i - 1) * 24)
+    line:SetPoint("TOPLEFT", 8, -29 - (i - 1) * 23)
     line:SetWidth(244)
-    line:SetHeight(22)
+    line:SetHeight(21)
     line:SetJustifyH("LEFT")
     line:SetWordWrap(true)
     line:SetMaxLines(2)
@@ -106,15 +106,23 @@ local won = false
 local startTime = 0
 local elapsed = 0
 
+local function playMineSound(soundKitID)
+    if type(PlaySoundKitID) == "function" then
+        pcall(PlaySoundKitID, soundKitID, "SFX", false)
+    elseif type(PlaySound) == "function" then
+        pcall(PlaySound, soundKitID, "SFX", false)
+    end
+end
+
 local numberColors = {
-    [1] = { 0.20, 0.60, 1.00 },
-    [2] = { 0.20, 0.75, 0.20 },
-    [3] = { 1.00, 0.20, 0.20 },
-    [4] = { 0.55, 0.35, 1.00 },
-    [5] = { 0.70, 0.20, 0.20 },
-    [6] = { 0.20, 0.75, 0.75 },
-    [7] = { 0.20, 0.20, 0.20 },
-    [8] = { 0.65, 0.65, 0.65 },
+    [1] = { 0.38, 0.68, 0.88 },
+    [2] = { 0.38, 0.68, 0.38 },
+    [3] = { 0.88, 0.48, 0.48 },
+    [4] = { 0.62, 0.52, 0.72 },
+    [5] = { 0.72, 0.48, 0.48 },
+    [6] = { 0.40, 0.68, 0.68 },
+    [7] = { 0.42, 0.42, 0.42 },
+    [8] = { 0.68, 0.68, 0.68 },
 }
 
 local function index(row, col)
@@ -175,6 +183,39 @@ local function getLocation()
     return location
 end
 
+local function getCharacterName()
+    if UnitFullName then
+        local name, realm = UnitFullName("player")
+        if name then
+            return realm and realm ~= "" and (name .. " " .. realm) or name
+        end
+    end
+
+    local name, realm = UnitName("player")
+    if name then
+        return realm and realm ~= "" and (name .. " " .. realm) or name
+    end
+    return "Unknown"
+end
+
+local function formatScoreDate(dateText)
+    if not dateText or dateText == "" then
+        return "Unknown Date"
+    end
+
+    local year, month, day, hour, minute = dateText:match("^(%d%d%d%d)[-/](%d%d)[-/](%d%d)[ T](%d+):(%d+)")
+    if year then
+        hour = tonumber(hour)
+        minute = tonumber(minute)
+        local suffix = hour >= 12 and "p" or "a"
+        hour = hour % 12
+        if hour == 0 then hour = 12 end
+        return string.format("%02d.%02d.%s %d:%02d%s", tonumber(month), tonumber(day), year:sub(3), hour, minute, suffix)
+    end
+
+    return dateText
+end
+
 local function ensureScoreDatabase()
     SerugaiForeverDB = SerugaiForeverDB or {}
 
@@ -212,15 +253,17 @@ local function refreshLeaderboard()
             local accountName = score.accountName or "Unknown Account"
             local locationText = score.location or "Unknown Location"
             local levelText = score.level or 0
-            line:SetText(string.format("%d. |cffffd700%03ds|r  %s%s|r  |cff66aaff[%s]|r\n|cff66cc66Lv %d|r • |cffe0e0e0%s|r • |cffaaaaaa%s|r",
+            local displayDate = formatScoreDate(score.date)
+            line:SetText(string.format("%d. |cffffd700%d%s|r  %s%s|r  |cff66aaff%s|r  |cff66cc66Lv %d|r\n    |cff999999%s|r • |cff999999%s|r",
                 i,
                 score.time,
+                "s",
                 score.characterColor or "|cffc0c0c0",
                 score.characterName or "Unknown",
                 accountName,
                 levelText,
                 locationText,
-                score.date or "Unknown Date"))
+                displayDate))
         else
             line:SetText(string.format("%d. --", i))
         end
@@ -231,7 +274,7 @@ local function saveHighScore()
     elapsed = math.min(math.floor(GetTime() - startTime), 999)
     local scores = ensureScoreDatabase()
 
-    local characterName = UnitName and UnitName("player") or "Unknown"
+    local characterName = getCharacterName()
     scoreEntry = {
         time = elapsed,
         characterName = characterName,
@@ -263,14 +306,6 @@ local function saveHighScore()
     end
 
     refreshLeaderboard()
-
-    if rank and rank <= 10 then
-        if PlaySoundKitID then
-            PlaySoundKitID(888, "SFX", false)
-        elseif PlaySound then
-            PlaySound(888, "SFX", false)
-        end
-    end
 end
 
 local function updateMineCounter()
@@ -281,6 +316,22 @@ local function updateMineCounter()
         end
     end
     mineCounter:SetText(formatCounter(MINE_COUNT - count))
+end
+
+local function hideHitMineBorder(tile)
+    if not tile.hitTop then return end
+    tile.hitTop:Hide()
+    tile.hitBottom:Hide()
+    tile.hitLeft:Hide()
+    tile.hitRight:Hide()
+end
+
+local function showHitMineBorder(tile)
+    if not tile.hitTop then return end
+    tile.hitTop:Show()
+    tile.hitBottom:Show()
+    tile.hitLeft:Show()
+    tile.hitRight:Show()
 end
 
 local function setTileRaised(tile)
@@ -307,6 +358,8 @@ local function setTileRaised(tile)
     tile.bottomBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
     tile.bottomBorder:SetVertexColor(0.16, 0.16, 0.16, 1)
     tile.bottomBorder:Show()
+
+    hideHitMineBorder(tile)
 end
 
 local function setTilePressed(tile)
@@ -333,11 +386,16 @@ local function setTilePressed(tile)
     tile.bottomBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
     tile.bottomBorder:SetVertexColor(0.18, 0.18, 0.18, 1)
     tile.bottomBorder:Show()
+
+    hideHitMineBorder(tile)
 end
 
 local function clearTileLabel(tile)
     tile.label:SetText("")
     tile.icon:SetTexture(nil)
+    tile.icon:SetPoint("TOPLEFT", tile, "TOPLEFT", 2, -2)
+    tile.icon:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", -2, 2)
+    hideHitMineBorder(tile)
 end
 
 local function placeMines(firstIndex)
@@ -402,17 +460,30 @@ local function revealTile(tileIndex)
     setTilePressed(tiles[tileIndex])
 
     if mines[tileIndex] then
-        tiles[tileIndex].icon:SetTexture("Interface\\Icons\\INV_Misc_Bomb_04")
+        tiles[tileIndex].icon:SetPoint("TOPLEFT", tiles[tileIndex], "TOPLEFT", 1, -1)
+        tiles[tileIndex].icon:SetPoint("BOTTOMRIGHT", tiles[tileIndex], "BOTTOMRIGHT", -1, 1)
+        tiles[tileIndex].icon:SetTexture(2065634)
         tiles[tileIndex].label:SetText("")
+        tiles[tileIndex].topBorder:Hide()
+        tiles[tileIndex].bottomBorder:Hide()
+        tiles[tileIndex].leftBorder:Hide()
+        tiles[tileIndex].rightBorder:Hide()
         faceButton:SetNormalTexture("Interface\\Icons\\Spell_Shadow_DeadofNight")
         gameOver = true
         for i = 1, SIZE * SIZE do
             if mines[i] and not revealed[i] then
                 revealed[i] = true
                 setTilePressed(tiles[i])
-                tiles[i].icon:SetTexture("Interface\\Icons\\INV_Misc_Bomb_04")
+                tiles[i].icon:SetPoint("TOPLEFT", tiles[i], "TOPLEFT", 1, -1)
+                tiles[i].icon:SetPoint("BOTTOMRIGHT", tiles[i], "BOTTOMRIGHT", -1, 1)
+                tiles[i].icon:SetTexture(133709)
+                tiles[i].topBorder:Hide()
+                tiles[i].bottomBorder:Hide()
+                tiles[i].leftBorder:Hide()
+                tiles[i].rightBorder:Hide()
             end
         end
+        playMineSound(8959)
         return
     end
 
@@ -447,13 +518,14 @@ local function revealTile(tileIndex)
         gameOver = true
         elapsed = math.min(math.floor(GetTime() - startTime), 999)
         timerText:SetText(formatCounter(elapsed))
-        faceButton:SetNormalTexture("Interface\\Icons\\Achievement_Character_Dwarf_Male")
+        faceButton:SetNormalTexture(3009385)
         for i = 1, SIZE * SIZE do
             if mines[i] and not flagged[i] then
                 flagged[i] = true
             end
         end
         updateMineCounter()
+        playMineSound(888)
         saveHighScore()
     end
 end
@@ -465,9 +537,18 @@ local function toggleFlag(tileIndex)
 
     flagged[tileIndex] = not flagged[tileIndex]
     if flagged[tileIndex] then
-        tiles[tileIndex].icon:SetTexture("Interface\\Icons\\INV_BannerPVP_02")
+        tiles[tileIndex].topBorder:Hide()
+        tiles[tileIndex].bottomBorder:Hide()
+        tiles[tileIndex].leftBorder:Hide()
+        tiles[tileIndex].rightBorder:Hide()
+        tiles[tileIndex].icon:SetTexture(132484)
+        tiles[tileIndex].icon:SetPoint("TOPLEFT", tiles[tileIndex], "TOPLEFT", 1, -1)
+        tiles[tileIndex].icon:SetPoint("BOTTOMRIGHT", tiles[tileIndex], "BOTTOMRIGHT", -2, 1)
     else
+        tiles[tileIndex].icon:SetPoint("TOPLEFT", tiles[tileIndex], "TOPLEFT", 2, -2)
+        tiles[tileIndex].icon:SetPoint("BOTTOMRIGHT", tiles[tileIndex], "BOTTOMRIGHT", -2, 2)
         tiles[tileIndex].icon:SetTexture(nil)
+        setTileRaised(tiles[tileIndex])
     end
     updateMineCounter()
 end
@@ -487,6 +568,10 @@ local function resetGame()
         setTileRaised(tiles[i])
     end
     updateMineCounter()
+
+    faceButton:ClearAllPoints()
+    faceButton:SetPoint("CENTER", header, "CENTER", 0, 0)
+    faceButton:SetNormalTexture("Interface\\Icons\\Achievement_Character_Orc_Male")
 end
 
 for row = 1, SIZE do
@@ -499,6 +584,7 @@ for row = 1, SIZE do
 
         tile.label = tile:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         tile.label:SetPoint("CENTER", 0, 0)
+        tile.label:SetFont(STANDARD_TEXT_FONT, 13, "OUTLINE")
 
         tile.topBorder = tile:CreateTexture(nil, "BORDER")
         tile.topBorder:SetPoint("TOPLEFT", 0, 0)
@@ -521,8 +607,34 @@ for row = 1, SIZE do
         tile.rightBorder:SetWidth(1)
 
         tile.icon = tile:CreateTexture(nil, "OVERLAY")
-        tile.icon:SetPoint("TOPLEFT", tile, "TOPLEFT", 3, -3)
-        tile.icon:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", -3, 3)
+        tile.icon:SetPoint("TOPLEFT", tile, "TOPLEFT", 1, -1)
+        tile.icon:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", -1, 1)
+
+        tile.hitTop = tile:CreateTexture(nil, "OVERLAY")
+        tile.hitTop:SetPoint("TOPLEFT", 0, 0)
+        tile.hitTop:SetPoint("TOPRIGHT", 0, 0)
+        tile.hitTop:SetHeight(1)
+
+        tile.hitBottom = tile:CreateTexture(nil, "OVERLAY")
+        tile.hitBottom:SetPoint("BOTTOMLEFT", 0, 0)
+        tile.hitBottom:SetPoint("BOTTOMRIGHT", 0, 0)
+        tile.hitBottom:SetHeight(1)
+
+        tile.hitLeft = tile:CreateTexture(nil, "OVERLAY")
+        tile.hitLeft:SetPoint("TOPLEFT", 0, 0)
+        tile.hitLeft:SetPoint("BOTTOMLEFT", 0, 0)
+        tile.hitLeft:SetWidth(1)
+
+        tile.hitRight = tile:CreateTexture(nil, "OVERLAY")
+        tile.hitRight:SetPoint("TOPRIGHT", 0, 0)
+        tile.hitRight:SetPoint("BOTTOMRIGHT", 0, 0)
+        tile.hitRight:SetWidth(1)
+
+        for _, border in ipairs({ tile.hitTop, tile.hitBottom, tile.hitLeft, tile.hitRight }) do
+            border:SetTexture("Interface\\Buttons\\WHITE8X8")
+            border:SetVertexColor(0.70, 0.20, 0.20, 1)
+            border:Hide()
+        end
 
         setTileRaised(tile)
 
@@ -539,6 +651,22 @@ for row = 1, SIZE do
 end
 
 faceButton:SetScript("OnClick", resetGame)
+
+faceButton:SetScript("OnMouseDown", function()
+    faceButton:ClearAllPoints()
+    faceButton:SetPoint("CENTER", header, "CENTER", 2, -2)
+    playMineSound(1115)
+end)
+
+faceButton:SetScript("OnMouseUp", function()
+    faceButton:ClearAllPoints()
+    faceButton:SetPoint("CENTER", header, "CENTER", 0, 0)
+end)
+
+faceButton:SetScript("OnLeave", function()
+    faceButton:ClearAllPoints()
+    faceButton:SetPoint("CENTER", header, "CENTER", 0, 0)
+end)
 
 mainMenuButton:SetScript("OnClick", function()
     if SerugaiForever.mainWindow then

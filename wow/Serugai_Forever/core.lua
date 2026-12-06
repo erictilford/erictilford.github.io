@@ -46,33 +46,10 @@ function SerugaiForever.CopyPosition(source, target)
     target:SetPoint(point, UIParent, relativePoint, x, y)
 end
 
-local soundboardButton = CreateFrame("Button", nil, mainWindow)
-soundboardButton:SetSize(64, 64)
-soundboardButton:SetPoint("TOPLEFT", 30, -46) -- widget icon; text anchors to this button
-soundboardButton:SetNormalTexture("Interface\\Icons\\INV_Misc_MonsterHead_02")
-soundboardButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-
-soundboardButton.title = soundboardButton:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-soundboardButton.title:SetPoint("LEFT", soundboardButton, "RIGHT", 16, 12)
-soundboardButton.title:SetText("Soundboard")
-
-soundboardButton.description = soundboardButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-soundboardButton.description:SetPoint("TOPLEFT", soundboardButton.title, "BOTTOMLEFT", 0, -6)
-soundboardButton.description:SetText("description text")
-
-soundboardButton:SetScript("OnClick", function()
-    if SerugaiForever.soundboard then
-        SerugaiForever.PlayUISound()
-        SerugaiForever.CopyPosition(mainWindow, SerugaiForever.soundboard)
-        mainWindow:Hide()
-        SerugaiForever.soundboard:Show()
-    end
-end)
-
 local minesweeperButton = CreateFrame("Button", nil, mainWindow)
 minesweeperButton:SetSize(64, 64)
-minesweeperButton:SetPoint("TOPLEFT", 30, -126)
-minesweeperButton:SetNormalTexture("Interface\\Icons\\INV_Misc_Bomb_04")
+minesweeperButton:SetPoint("TOPLEFT", 30, -46)
+minesweeperButton:SetNormalTexture(2065634)
 minesweeperButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 
 minesweeperButton.title = minesweeperButton:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -89,6 +66,29 @@ minesweeperButton:SetScript("OnClick", function()
         SerugaiForever.CopyPosition(mainWindow, SerugaiForever.minesweeper)
         mainWindow:Hide()
         SerugaiForever.minesweeper:Show()
+    end
+end)
+
+local soundboardButton = CreateFrame("Button", nil, mainWindow)
+soundboardButton:SetSize(64, 64)
+soundboardButton:SetPoint("TOPLEFT", 30, -126) -- widget icon; text anchors to this button
+soundboardButton:SetNormalTexture(133014)
+soundboardButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+
+soundboardButton.title = soundboardButton:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+soundboardButton.title:SetPoint("LEFT", soundboardButton, "RIGHT", 16, 12)
+soundboardButton.title:SetText("Soundboard")
+
+soundboardButton.description = soundboardButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+soundboardButton.description:SetPoint("TOPLEFT", soundboardButton.title, "BOTTOMLEFT", 0, -6)
+soundboardButton.description:SetText("Play Warcraft sounds and voice clips")
+
+soundboardButton:SetScript("OnClick", function()
+    if SerugaiForever.soundboard then
+        SerugaiForever.PlayUISound()
+        SerugaiForever.CopyPosition(mainWindow, SerugaiForever.soundboard)
+        mainWindow:Hide()
+        SerugaiForever.soundboard:Show()
     end
 end)
 
