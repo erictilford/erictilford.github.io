@@ -69,6 +69,29 @@ soundboardButton:SetScript("OnClick", function()
     end
 end)
 
+local minesweeperButton = CreateFrame("Button", nil, mainWindow)
+minesweeperButton:SetSize(64, 64)
+minesweeperButton:SetPoint("TOPLEFT", 30, -126)
+minesweeperButton:SetNormalTexture("Interface\\Icons\\INV_Misc_Bomb_04")
+minesweeperButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+
+minesweeperButton.title = minesweeperButton:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+minesweeperButton.title:SetPoint("LEFT", minesweeperButton, "RIGHT", 16, 12)
+minesweeperButton.title:SetText("Minesweeper")
+
+minesweeperButton.description = minesweeperButton:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+minesweeperButton.description:SetPoint("TOPLEFT", minesweeperButton.title, "BOTTOMLEFT", 0, -6)
+minesweeperButton.description:SetText("Defuse a 9x9 Azerothian minefield")
+
+minesweeperButton:SetScript("OnClick", function()
+    if SerugaiForever.minesweeper then
+        SerugaiForever.PlayUISound()
+        SerugaiForever.CopyPosition(mainWindow, SerugaiForever.minesweeper)
+        mainWindow:Hide()
+        SerugaiForever.minesweeper:Show()
+    end
+end)
+
 function SerugaiForever.ConfigureCloseButton(frame, size, xOffset, yOffset)
     if not frame.CloseButton then
         return
@@ -93,10 +116,15 @@ function SerugaiForever.HideAllWindows()
     if SerugaiForever.soundboard then
         SerugaiForever.soundboard:Hide()
     end
+    if SerugaiForever.minesweeper then
+        SerugaiForever.minesweeper:Hide()
+    end
 end
 
 function SerugaiForever.ToggleWindows()
-    if mainWindow:IsShown() or (SerugaiForever.soundboard and SerugaiForever.soundboard:IsShown()) then
+    if mainWindow:IsShown()
+        or (SerugaiForever.soundboard and SerugaiForever.soundboard:IsShown())
+        or (SerugaiForever.minesweeper and SerugaiForever.minesweeper:IsShown()) then
         SerugaiForever.PlayCloseSound()
         SerugaiForever.HideAllWindows()
     else

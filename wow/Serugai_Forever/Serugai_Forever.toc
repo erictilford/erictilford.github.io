@@ -1,6 +1,8 @@
 ## Interface: 16001
 ## Title: Serugai Forever
 ## Notes: Opens a murloc soundboard and future games with /sf
+## SavedVariables: SerugaiForeverDB
 
 core.lua
 soundboard.lua
+minesweeper.lua
