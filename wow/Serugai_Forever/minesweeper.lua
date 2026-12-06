@@ -5,7 +5,7 @@ local MINE_COUNT = 10
 local TILE_SIZE = 24
 
 local minesweeper = CreateFrame("Frame", "SerugaiForeverMinesweeper", UIParent, "BasicFrameTemplateWithInset")
-minesweeper:SetSize(520, 338)
+minesweeper:SetSize(248, 328)
 minesweeper:SetFrameStrata("FULLSCREEN_DIALOG")
 minesweeper:SetFrameLevel(100)
 minesweeper:SetPoint("CENTER")
@@ -15,17 +15,23 @@ minesweeper:RegisterForDrag("LeftButton")
 minesweeper:SetScript("OnDragStart", minesweeper.StartMoving)
 minesweeper:SetScript("OnDragStop", minesweeper.StopMovingOrSizing)
 minesweeper:Hide()
-minesweeper.TitleText:SetText("Serugai Forever - Minesweeper")
+minesweeper.TitleText:SetText("Minesweeper")
 
 SerugaiForever.minesweeper = minesweeper
 
 local mainMenuButton = CreateFrame("Button", nil, minesweeper, "UIPanelButtonTemplate")
-mainMenuButton:SetSize(98, 22)
-mainMenuButton:SetPoint("TOPLEFT", 4, 0)
-mainMenuButton:SetText("Main Menu")
+mainMenuButton:SetSize(26, 26)
+mainMenuButton:SetPoint("TOPLEFT", -1, 0)
+mainMenuButton:SetText("")
+mainMenuButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up")
+mainMenuButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down")
+local backTexture = mainMenuButton:GetNormalTexture()
+if backTexture then
+    backTexture:SetVertexColor(1, 1, 1, 1)
+end
 
 local header = CreateFrame("Frame", nil, minesweeper, "BackdropTemplate")
-header:SetPoint("TOPLEFT", 12, -40)
+header:SetPoint("TOPLEFT", 12, -35)
 header:SetSize((SIZE * TILE_SIZE) + 6, 52)
 header:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -33,20 +39,20 @@ header:SetBackdrop({
     edgeSize = 8,
     insets = { left = 3, right = 3, top = 3, bottom = 3 },
 })
-header:SetBackdropColor(0.10, 0.10, 0.10, 1)
+header:SetBackdropColor(0.10, 0.10, 0.10, 0.90)
 header:SetBackdropBorderColor(0.65, 0.65, 0.65, 1)
 
 local mineCounter = header:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
 mineCounter:SetPoint("LEFT", header, "LEFT", 8, 0)
 mineCounter:SetText("010")
 mineCounter:SetFont(STANDARD_TEXT_FONT, 28, "OUTLINE")
-mineCounter:SetTextColor(0.70, 0.20, 0.20)
+mineCounter:SetTextColor(0.72, 0.18, 0.18)
 
 local timerText = header:CreateFontString(nil, "OVERLAY", "NumberFontNormalLarge")
 timerText:SetPoint("RIGHT", header, "RIGHT", -8, 0)
 timerText:SetText("000")
 timerText:SetFont(STANDARD_TEXT_FONT, 28, "OUTLINE")
-timerText:SetTextColor(0.70, 0.20, 0.20)
+timerText:SetTextColor(0.72, 0.18, 0.18)
 
 local faceButton = CreateFrame("Button", nil, header)
 faceButton:SetSize(34, 34)
@@ -55,7 +61,7 @@ faceButton:SetNormalTexture("Interface\\Icons\\Achievement_Character_Orc_Male")
 faceButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 
 local board = CreateFrame("Frame", nil, minesweeper, "BackdropTemplate")
-board:SetPoint("TOPLEFT", 12, -96)
+board:SetPoint("TOPLEFT", 12, -91)
 board:SetSize((SIZE * TILE_SIZE) + 6, (SIZE * TILE_SIZE) + 6)
 board:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -63,24 +69,25 @@ board:SetBackdrop({
     edgeSize = 8,
     insets = { left = 3, right = 3, top = 3, bottom = 3 },
 })
-board:SetBackdropColor(0.18, 0.18, 0.18, 1)
+board:SetBackdropColor(0.18, 0.18, 0.18, 0.90)
 board:SetBackdropBorderColor(0.55, 0.55, 0.55, 1)
 
 local leaderboard = CreateFrame("Frame", nil, minesweeper, "BackdropTemplate")
-leaderboard:SetPoint("TOPLEFT", 248, -40)
-leaderboard:SetSize(260, 272)
+leaderboard:SetPoint("TOPLEFT", 250, -35)
+leaderboard:SetSize(250, 274)
 leaderboard:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
     edgeSize = 8,
     insets = { left = 3, right = 3, top = 3, bottom = 3 },
 })
-leaderboard:SetBackdropColor(0.10, 0.10, 0.10, 1)
+leaderboard:SetBackdropColor(0.10, 0.10, 0.10, 0.95)
 leaderboard:SetBackdropBorderColor(0.55, 0.55, 0.55, 1)
+leaderboard:Hide()
 
 leaderboard.title = leaderboard:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 leaderboard.title:SetPoint("TOP", 0, -8)
-leaderboard.title:SetText("Top 10 Scores")
+leaderboard.title:SetText("High Scores")
 
 local scoreLines = {}
 for i = 1, 10 do
@@ -105,6 +112,10 @@ local gameOver = false
 local won = false
 local startTime = 0
 local elapsed = 0
+local leftMousePressed = false
+local rightMousePressed = false
+local pressedTileIndex = nil
+local hoveredTileIndex = nil
 
 local function playMineSound(soundKitID)
     if type(PlaySoundKitID) == "function" then
@@ -117,9 +128,9 @@ end
 local numberColors = {
     [1] = { 0.38, 0.68, 0.88 },
     [2] = { 0.38, 0.68, 0.38 },
-    [3] = { 0.88, 0.48, 0.48 },
+    [3] = { 0.88, 0.38, 0.38 },
     [4] = { 0.62, 0.52, 0.72 },
-    [5] = { 0.72, 0.48, 0.48 },
+    [5] = { 0.76, 0.32, 0.32 },
     [6] = { 0.40, 0.68, 0.68 },
     [7] = { 0.42, 0.42, 0.42 },
     [8] = { 0.68, 0.68, 0.68 },
@@ -250,24 +261,36 @@ local function refreshLeaderboard()
         local line = scoreLines[i]
         local score = sorted[i]
         if score then
-            local accountName = score.accountName or "Unknown Account"
             local locationText = score.location or "Unknown Location"
-            local levelText = score.level or 0
             local displayDate = formatScoreDate(score.date)
-            line:SetText(string.format("%d. |cffffd700%d%s|r  %s%s|r  |cff66aaff%s|r  |cff66cc66Lv %d|r\n    |cff999999%s|r • |cff999999%s|r",
+            line:SetText(string.format("%d. |cffffd700%d%s|r  %s%s|r\n     |cff999999%s • %s|r",
                 i,
                 score.time,
                 "s",
                 score.characterColor or "|cffc0c0c0",
                 score.characterName or "Unknown",
-                accountName,
-                levelText,
                 locationText,
                 displayDate))
         else
             line:SetText(string.format("%d. --", i))
         end
     end
+
+    local maxWidth = leaderboard.title:GetStringWidth()
+    for _, line in ipairs(scoreLines) do
+        local text = line:GetText() or ""
+        local plainText = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        line:SetWidth(1000)
+        for segment in (plainText .. "\n"):gmatch("([^\n]*)\n") do
+            line:SetText(segment)
+            maxWidth = math.max(maxWidth, line:GetStringWidth())
+        end
+        line:SetText(text)
+        line:SetWidth(maxWidth)
+    end
+
+    leaderboard:SetWidth(maxWidth + 16)
+    leaderboard:SetHeight(29 + (10 * 23) + 8)
 end
 
 local function saveHighScore()
@@ -530,6 +553,44 @@ local function revealTile(tileIndex)
     end
 end
 
+local function chordTile(tileIndex)
+    if gameOver or not revealed[tileIndex] or flagged[tileIndex] then
+        return
+    end
+
+    local row, col = rowCol(tileIndex)
+    local flaggedCount = 0
+    local neighbors = {}
+
+    for r = row - 1, row + 1 do
+        for c = col - 1, col + 1 do
+            if r >= 1 and r <= SIZE and c >= 1 and c <= SIZE then
+                local neighbor = index(r, c)
+                if neighbor ~= tileIndex then
+                    table.insert(neighbors, neighbor)
+                    if flagged[neighbor] then
+                        flaggedCount = flaggedCount + 1
+                    end
+                end
+            end
+        end
+    end
+
+    if flaggedCount == adjacentMines(tileIndex) then
+        for _, neighbor in ipairs(neighbors) do
+            if not revealed[neighbor] and not flagged[neighbor] then
+                revealTile(neighbor)
+            end
+        end
+    end
+
+    for _, neighbor in ipairs(neighbors) do
+        if not revealed[neighbor] and not flagged[neighbor] then
+            setTileRaised(tiles[neighbor])
+        end
+    end
+end
+
 local function toggleFlag(tileIndex)
     if gameOver or revealed[tileIndex] then
         return
@@ -632,17 +693,79 @@ for row = 1, SIZE do
 
         for _, border in ipairs({ tile.hitTop, tile.hitBottom, tile.hitLeft, tile.hitRight }) do
             border:SetTexture("Interface\\Buttons\\WHITE8X8")
-            border:SetVertexColor(0.70, 0.20, 0.20, 1)
+            border:SetVertexColor(0.72, 0.18, 0.18, 1)
             border:Hide()
         end
 
         setTileRaised(tile)
 
-        tile:SetScript("OnClick", function(self, button)
-            if button == "RightButton" then
-                toggleFlag(tileIndex)
-            else
-                revealTile(tileIndex)
+        tile:SetScript("OnEnter", function(self)
+            hoveredTileIndex = tileIndex
+            if leftMousePressed and not gameOver and not revealed[tileIndex] and not flagged[tileIndex] then
+                setTilePressed(self)
+            end
+        end)
+
+        tile:SetScript("OnLeave", function(self)
+            if hoveredTileIndex == tileIndex then
+                hoveredTileIndex = nil
+            end
+            if not revealed[tileIndex] and not flagged[tileIndex] then
+                setTileRaised(self)
+            end
+        end)
+
+        tile:SetScript("OnMouseDown", function(self, button)
+            pressedTileIndex = tileIndex
+            hoveredTileIndex = tileIndex
+            if button == "LeftButton" then
+                leftMousePressed = true
+            elseif button == "RightButton" then
+                rightMousePressed = true
+            end
+
+            if revealed[tileIndex] and leftMousePressed and rightMousePressed then
+                local row, col = rowCol(tileIndex)
+                for r = row - 1, row + 1 do
+                    for c = col - 1, col + 1 do
+                        if r >= 1 and r <= SIZE and c >= 1 and c <= SIZE then
+                            local neighbor = index(r, c)
+                            if not revealed[neighbor] and not flagged[neighbor] then
+                                setTilePressed(tiles[neighbor])
+                            end
+                        end
+                    end
+                end
+            elseif button == "LeftButton" and not gameOver and not revealed[tileIndex] and not flagged[tileIndex] then
+                setTilePressed(self)
+            end
+        end)
+
+        tile:SetScript("OnMouseUp", function(self, button)
+            hoveredTileIndex = tileIndex
+
+            if button == "LeftButton" then
+                if rightMousePressed then
+                    chordTile(tileIndex)
+                elseif not revealed[tileIndex] and not flagged[tileIndex] then
+                    revealTile(tileIndex)
+                end
+            elseif button == "RightButton" then
+                if leftMousePressed then
+                    chordTile(tileIndex)
+                elseif not gameOver and not revealed[tileIndex] then
+                    toggleFlag(tileIndex)
+                end
+            end
+
+            leftMousePressed = false
+            rightMousePressed = false
+            pressedTileIndex = nil
+
+            for i = 1, SIZE * SIZE do
+                if not revealed[i] and not flagged[i] then
+                    setTileRaised(tiles[i])
+                end
             end
         end)
 
@@ -677,7 +800,45 @@ mainMenuButton:SetScript("OnClick", function()
     end
 end)
 
-SerugaiForever.ConfigureCloseButton(minesweeper, 22, -2, -3)
+SerugaiForever.ConfigureCloseButton(minesweeper, 26, 0, -3)
+
+local highScoresButton = CreateFrame("Button", nil, minesweeper, "UIPanelButtonTemplate")
+highScoresButton:SetSize(26, 26)
+highScoresButton:SetText("")
+if minesweeper.CloseButton then
+    highScoresButton:SetPoint("RIGHT", minesweeper.CloseButton, "LEFT", 2, 0)
+else
+    highScoresButton:SetPoint("TOPRIGHT", minesweeper, "TOPRIGHT", -26, -2)
+end
+highScoresButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+highScoresButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down")
+
+local function setHighScoresShown(shown)
+    if shown then
+        leaderboard:Show()
+        minesweeper:SetWidth(248)
+        highScoresButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up")
+        highScoresButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down")
+    else
+        leaderboard:Hide()
+        minesweeper:SetWidth(248)
+        highScoresButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+        highScoresButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
+    end
+end
+
+highScoresButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("High Scores")
+    GameTooltip:Show()
+end)
+highScoresButton:SetScript("OnLeave", GameTooltip_Hide)
+highScoresButton:SetScript("OnClick", function()
+    setHighScoresShown(not leaderboard:IsShown())
+end)
+
+setHighScoresShown(false)
+
 SerugaiForever.ConfigureTitlePosition(minesweeper, -1)
 
 resetGame()
@@ -697,5 +858,17 @@ savedVariablesLoader:SetScript("OnEvent", function(self, event, loadedAddonName)
     if event == "PLAYER_LOGIN" then
         self:UnregisterEvent("ADDON_LOADED")
         self:UnregisterEvent("PLAYER_LOGIN")
+    end
+end)
+
+minesweeper:SetScript("OnMouseUp", function(self, button)
+    leftMousePressed = false
+    rightMousePressed = false
+    pressedTileIndex = nil
+
+    for i = 1, SIZE * SIZE do
+        if not revealed[i] and not flagged[i] then
+            setTileRaised(tiles[i])
+        end
     end
 end)
