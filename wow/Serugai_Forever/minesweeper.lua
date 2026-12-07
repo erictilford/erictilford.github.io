@@ -1,6 +1,8 @@
 ﻿-- TODO
--- changing theme should change the all currently placed flag icons to the new theme's flag icon
--- Ally blue? #66bde8 converts to 0.40, 0.74, 0.91.
+-- BUG: changing theme should change the all currently placed flag icons to the new theme's flag icon
+-- BUG: high score should change with size
+-- dedicated slash command
+-- more themes
 
 SerugaiForever = SerugaiForever or {}
 
@@ -1077,6 +1079,8 @@ local function configureBoardSizeDynamic(presetName)
     if type(applyTheme) == "function" then
         applyTheme(true)
     end
+
+    refreshLeaderboard()
 end
 
 local sizeButton = CreateFrame("Button", nil, minesweeper, "UIPanelButtonTemplate")
@@ -1139,6 +1143,14 @@ function applyTheme(resetFace)
     local theme = THEMES[currentTheme]
     mineCounter:SetTextColor(theme.red, theme.green, theme.blue)
     timerText:SetTextColor(theme.red, theme.green, theme.blue)
+
+    -- Update all currently placed flags
+    for i = 1, COLS * ROWS do
+        if flagged[i] and tiles[i] then
+            tiles[i].icon:SetTexture(theme.flag)
+        end
+    end
+
     if resetFace then
         faceButton:ClearAllPoints()
         faceButton:SetPoint("CENTER", header, "CENTER", 0, 0)
