@@ -1,5 +1,4 @@
 ﻿-- TODO
--- dedicated slash command
 -- more themes
 
 SerugaiForever = SerugaiForever or {}
@@ -795,6 +794,11 @@ for row = 1, MAX_ROWS do
                 leftMousePressed = true
             elseif button == "RightButton" then
                 rightMousePressed = true
+
+                -- Place/remove flag immediately on mouse down
+                if not leftMousePressed and not gameOver and not revealed[activeIndex] then
+                    toggleFlag(activeIndex)
+                end
             end
 
             if revealed[activeIndex] and leftMousePressed and rightMousePressed then
@@ -827,8 +831,6 @@ for row = 1, MAX_ROWS do
             elseif button == "RightButton" then
                 if leftMousePressed then
                     chordTile(activeIndex)
-                elseif not gameOver and not revealed[activeIndex] then
-                    toggleFlag(activeIndex)
                 end
             end
 
@@ -1166,6 +1168,20 @@ function cycleTheme()
     end
     currentTheme = nextTheme
     applyTheme(true)
+end
+
+SLASH_SERUGAIMINESWEEPER1 = "/ms"
+SLASH_SERUGAIMINESWEEPER2 = "/minesweeper"
+
+SlashCmdList["SERUGAIMINESWEEPER"] = function()
+    local frame = SerugaiForever.minesweeper
+    if not frame then return end
+
+    if frame:IsShown() then
+        frame:Hide()
+    else
+        frame:Show()
+    end
 end
 
 applyTheme(true)
