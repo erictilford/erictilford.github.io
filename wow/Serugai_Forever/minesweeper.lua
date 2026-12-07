@@ -1,4 +1,7 @@
-﻿SerugaiForever = SerugaiForever or {}
+﻿-- TODO
+-- changing theme should change the all currently placed flag icons to the new theme's flag icon
+
+SerugaiForever = SerugaiForever or {}
 
 local COLS = 9
 local ROWS = 9
@@ -11,6 +14,26 @@ local SIZE_PRESETS = {
     Beginner = { cols = 9, rows = 9, mines = 10 },
     Intermediate = { cols = 16, rows = 16, mines = 40 },
     Expert = { cols = 30, rows = 16, mines = 99 },
+}
+
+-- Add or customize themes here. THEME_ORDER controls the right-click cycle order.
+local currentTheme = "Horde"
+local THEME_ORDER = { "Horde", "Alliance" }
+local THEMES = {
+    Horde = {
+        face = "Interface\\Icons\\Achievement_Character_Orc_Male",
+        flag = 132484,
+        red = 0.72,
+        green = 0.18,
+        blue = 0.18,
+    },
+    Alliance = {
+        face = 236444,
+        flag = 132486,
+        red = 0.22,
+        green = 0.22,
+        blue = 0.68,
+    },
 }
 
 local currentPresetName = "Beginner"
@@ -84,7 +107,8 @@ board:SetBackdropColor(0.18, 0.18, 0.18, 0.90)
 board:SetBackdropBorderColor(0.55, 0.55, 0.55, 1)
 
 local leaderboard = CreateFrame("Frame", nil, minesweeper, "BackdropTemplate")
-leaderboard:SetPoint("TOPLEFT", 240, -35)
+leaderboard:ClearAllPoints()
+leaderboard:SetPoint("TOPLEFT", minesweeper, "TOPRIGHT", 5, -35)
 leaderboard:SetSize(250, 274)
 leaderboard:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -282,7 +306,7 @@ local function refreshLeaderboard()
         if score then
             local locationText = score.location or "Unknown Location"
             local displayDate = formatScoreDate(score.date)
-            line:SetText(string.format("%d. |cffffd700%d%s|r  %s%s|r\n     |cff999999%s â€¢ %s|r",
+            line:SetText(string.format("%d. |cffffd700%d%s|r  %s%s|r\n     |cff999999%s • %s|r",
                 i,
                 score.time,
                 "s",
@@ -1109,25 +1133,6 @@ sizeButton:SetScript("OnClick", function()
     configureBoardSizeDynamic(nextPreset)
     updateSizeButtonDirection()
 end)
-
-currentTheme = "Horde"
-THEME_ORDER = { "Horde", "Alliance" }
-THEMES = {
-    Horde = {
-        face = "Interface\\Icons\\Achievement_Character_Orc_Male",
-        flag = 132484,
-        red = 0.72,
-        green = 0.18,
-        blue = 0.18,
-    },
-    Alliance = {
-        face = 236444,
-        flag = 132486,
-        red = 0.22,
-        green = 0.22,
-        blue = 0.68,
-    },
-}
 
 function applyTheme(resetFace)
     local theme = THEMES[currentTheme]
