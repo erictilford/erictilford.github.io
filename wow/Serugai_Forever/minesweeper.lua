@@ -1,5 +1,6 @@
 ﻿-- TODO
 -- changing theme should change the all currently placed flag icons to the new theme's flag icon
+-- Ally blue? #66bde8 converts to 0.40, 0.74, 0.91.
 
 SerugaiForever = SerugaiForever or {}
 
