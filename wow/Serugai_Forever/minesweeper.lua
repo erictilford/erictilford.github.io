@@ -1,8 +1,19 @@
-SerugaiForever = SerugaiForever or {}
+﻿SerugaiForever = SerugaiForever or {}
 
-local SIZE = 9
+local COLS = 9
+local ROWS = 9
 local MINE_COUNT = 10
 local TILE_SIZE = 24
+local MAX_COLS = 30
+local MAX_ROWS = 16
+
+local SIZE_PRESETS = {
+    Beginner = { cols = 9, rows = 9, mines = 10 },
+    Intermediate = { cols = 16, rows = 16, mines = 40 },
+    Expert = { cols = 30, rows = 16, mines = 99 },
+}
+
+local currentPresetName = "Beginner"
 
 local minesweeper = CreateFrame("Frame", "SerugaiForeverMinesweeper", UIParent, "BasicFrameTemplateWithInset")
 minesweeper:SetSize(248, 328)
@@ -32,7 +43,7 @@ end
 
 local header = CreateFrame("Frame", nil, minesweeper, "BackdropTemplate")
 header:SetPoint("TOPLEFT", 12, -35)
-header:SetSize((SIZE * TILE_SIZE) + 6, 52)
+header:SetSize((COLS * TILE_SIZE) + 6, 52)
 header:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -57,12 +68,12 @@ timerText:SetTextColor(0.72, 0.18, 0.18)
 local faceButton = CreateFrame("Button", nil, header)
 faceButton:SetSize(34, 34)
 faceButton:SetPoint("CENTER")
-faceButton:SetNormalTexture("Interface\\Icons\\Achievement_Character_Orc_Male")
+faceButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 faceButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 
 local board = CreateFrame("Frame", nil, minesweeper, "BackdropTemplate")
 board:SetPoint("TOPLEFT", 12, -91)
-board:SetSize((SIZE * TILE_SIZE) + 6, (SIZE * TILE_SIZE) + 6)
+board:SetSize((COLS * TILE_SIZE) + 6, (ROWS * TILE_SIZE) + 6)
 board:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
@@ -73,7 +84,7 @@ board:SetBackdropColor(0.18, 0.18, 0.18, 0.90)
 board:SetBackdropBorderColor(0.55, 0.55, 0.55, 1)
 
 local leaderboard = CreateFrame("Frame", nil, minesweeper, "BackdropTemplate")
-leaderboard:SetPoint("TOPLEFT", 250, -35)
+leaderboard:SetPoint("TOPLEFT", 240, -35)
 leaderboard:SetSize(250, 274)
 leaderboard:SetBackdrop({
     bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -87,7 +98,7 @@ leaderboard:Hide()
 
 leaderboard.title = leaderboard:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
 leaderboard.title:SetPoint("TOP", 0, -8)
-leaderboard.title:SetText("High Scores")
+leaderboard.title:SetText("High Scores (9Ã—9)")
 
 local scoreLines = {}
 for i = 1, 10 do
@@ -99,7 +110,7 @@ for i = 1, 10 do
     line:SetWordWrap(true)
     line:SetMaxLines(2)
     line:SetFont(STANDARD_TEXT_FONT, 10, "OUTLINE")
-    line:SetText("")
+    line:SetText(string.format("%d. --", i))
     scoreLines[i] = line
 end
 
@@ -116,6 +127,7 @@ local leftMousePressed = false
 local rightMousePressed = false
 local pressedTileIndex = nil
 local hoveredTileIndex = nil
+local tileSlots = {}
 
 local function playMineSound(soundKitID)
     if type(PlaySoundKitID) == "function" then
@@ -137,11 +149,11 @@ local numberColors = {
 }
 
 local function index(row, col)
-    return (row - 1) * SIZE + col
+    return (row - 1) * COLS + col
 end
 
 local function rowCol(tileIndex)
-    return math.floor((tileIndex - 1) / SIZE) + 1, ((tileIndex - 1) % SIZE) + 1
+    return math.floor((tileIndex - 1) / COLS) + 1, ((tileIndex - 1) % COLS) + 1
 end
 
 local function formatCounter(value)
@@ -246,8 +258,15 @@ ensureScoreDatabase()
 local function refreshLeaderboard()
     local scores = ensureScoreDatabase()
     local sorted = {}
+    local preset = SIZE_PRESETS[currentPresetName] or SIZE_PRESETS.Beginner
+
+    leaderboard.title:SetText(string.format("High Scores (%dx%d)", preset.cols, preset.rows))
+
     for _, score in ipairs(scores) do
-        table.insert(sorted, score)
+        local scoreDifficulty = score.difficulty or "Beginner"
+        if scoreDifficulty == currentPresetName then
+            table.insert(sorted, score)
+        end
     end
 
     table.sort(sorted, function(a, b)
@@ -263,7 +282,7 @@ local function refreshLeaderboard()
         if score then
             local locationText = score.location or "Unknown Location"
             local displayDate = formatScoreDate(score.date)
-            line:SetText(string.format("%d. |cffffd700%d%s|r  %s%s|r\n     |cff999999%s • %s|r",
+            line:SetText(string.format("%d. |cffffd700%d%s|r  %s%s|r\n     |cff999999%s â€¢ %s|r",
                 i,
                 score.time,
                 "s",
@@ -276,21 +295,24 @@ local function refreshLeaderboard()
         end
     end
 
-    local maxWidth = leaderboard.title:GetStringWidth()
+    local maxWidth = math.max(leaderboard.title:GetStringWidth(), 80)
     for _, line in ipairs(scoreLines) do
         local text = line:GetText() or ""
-        local plainText = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-        line:SetWidth(1000)
-        for segment in (plainText .. "\n"):gmatch("([^\n]*)\n") do
-            line:SetText(segment)
-            maxWidth = math.max(maxWidth, line:GetStringWidth())
+        if text ~= "" then
+            local plainText = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            line:SetWidth(1000)
+            for segment in (plainText .. "\n"):gmatch("([^\n]*)\n") do
+                line:SetText(segment)
+                maxWidth = math.max(maxWidth, line:GetStringWidth())
+            end
+            line:SetText(text)
         end
-        line:SetText(text)
         line:SetWidth(maxWidth)
     end
 
+    local occupiedRows = 10
     leaderboard:SetWidth(maxWidth + 16)
-    leaderboard:SetHeight(29 + (10 * 23) + 8)
+    leaderboard:SetHeight(29 + (occupiedRows * 23) + 8)
 end
 
 local function saveHighScore()
@@ -306,6 +328,7 @@ local function saveHighScore()
         level = UnitLevel and UnitLevel("player") or 0,
         location = getLocation(),
         date = date("%Y-%m-%d %H:%M"),
+        difficulty = currentPresetName,
     }
     table.insert(scores, scoreEntry)
 
@@ -324,8 +347,28 @@ local function saveHighScore()
         end
     end
 
-    while #scores > 10 do
-        table.remove(scores)
+    local difficultyScores = {}
+    for _, score in ipairs(scores) do
+        if (score.difficulty or "Beginner") == currentPresetName then
+            table.insert(difficultyScores, score)
+        end
+    end
+
+    table.sort(difficultyScores, function(a, b)
+        if a.time == b.time then
+            return (a.date or "") > (b.date or "")
+        end
+        return a.time < b.time
+    end)
+
+    while #difficultyScores > 10 do
+        local removed = table.remove(difficultyScores)
+        for i = #scores, 1, -1 do
+            if scores[i] == removed then
+                table.remove(scores, i)
+                break
+            end
+        end
     end
 
     refreshLeaderboard()
@@ -333,7 +376,7 @@ end
 
 local function updateMineCounter()
     local count = 0
-    for i = 1, SIZE * SIZE do
+    for i = 1, COLS * ROWS do
         if flagged[i] then
             count = count + 1
         end
@@ -423,7 +466,7 @@ end
 
 local function placeMines(firstIndex)
     mines = {}
-    for i = 1, SIZE * SIZE do
+    for i = 1, COLS * ROWS do
         mines[i] = false
     end
 
@@ -431,7 +474,7 @@ local function placeMines(firstIndex)
     local firstRow, firstCol = rowCol(firstIndex)
     for row = firstRow - 1, firstRow + 1 do
         for col = firstCol - 1, firstCol + 1 do
-            if row >= 1 and row <= SIZE and col >= 1 and col <= SIZE then
+            if row >= 1 and row <= ROWS and col >= 1 and col <= COLS then
                 protected[index(row, col)] = true
             end
         end
@@ -439,7 +482,7 @@ local function placeMines(firstIndex)
 
     local placed = 0
     while placed < MINE_COUNT do
-        local candidate = math.random(1, SIZE * SIZE)
+        local candidate = math.random(1, COLS * ROWS)
         if not mines[candidate] and not protected[candidate] then
             mines[candidate] = true
             placed = placed + 1
@@ -452,7 +495,7 @@ local function adjacentMines(tileIndex)
     local count = 0
     for r = row - 1, row + 1 do
         for c = col - 1, col + 1 do
-            if r >= 1 and r <= SIZE and c >= 1 and c <= SIZE then
+            if r >= 1 and r <= ROWS and c >= 1 and c <= COLS then
                 if mines[index(r, c)] then
                     count = count + 1
                 end
@@ -493,7 +536,7 @@ local function revealTile(tileIndex)
         tiles[tileIndex].rightBorder:Hide()
         faceButton:SetNormalTexture("Interface\\Icons\\Spell_Shadow_DeadofNight")
         gameOver = true
-        for i = 1, SIZE * SIZE do
+        for i = 1, COLS * ROWS do
             if mines[i] and not revealed[i] then
                 revealed[i] = true
                 setTilePressed(tiles[i])
@@ -519,7 +562,7 @@ local function revealTile(tileIndex)
         local row, col = rowCol(tileIndex)
         for r = row - 1, row + 1 do
             for c = col - 1, col + 1 do
-                if r >= 1 and r <= SIZE and c >= 1 and c <= SIZE then
+                if r >= 1 and r <= ROWS and c >= 1 and c <= COLS then
                     local neighbor = index(r, c)
                     if not revealed[neighbor] and not flagged[neighbor] then
                         revealTile(neighbor)
@@ -530,19 +573,19 @@ local function revealTile(tileIndex)
     end
 
     local revealedSafe = 0
-    for i = 1, SIZE * SIZE do
+    for i = 1, COLS * ROWS do
         if revealed[i] and not mines[i] then
             revealedSafe = revealedSafe + 1
         end
     end
 
-    if revealedSafe == SIZE * SIZE - MINE_COUNT and not gameOver then
+    if revealedSafe == COLS * ROWS - MINE_COUNT and not gameOver then
         won = true
         gameOver = true
         elapsed = math.min(math.floor(GetTime() - startTime), 999)
         timerText:SetText(formatCounter(elapsed))
         faceButton:SetNormalTexture(3009385)
-        for i = 1, SIZE * SIZE do
+        for i = 1, COLS * ROWS do
             if mines[i] and not flagged[i] then
                 flagged[i] = true
             end
@@ -564,7 +607,7 @@ local function chordTile(tileIndex)
 
     for r = row - 1, row + 1 do
         for c = col - 1, col + 1 do
-            if r >= 1 and r <= SIZE and c >= 1 and c <= SIZE then
+            if r >= 1 and r <= ROWS and c >= 1 and c <= COLS then
                 local neighbor = index(r, c)
                 if neighbor ~= tileIndex then
                     table.insert(neighbors, neighbor)
@@ -602,7 +645,7 @@ local function toggleFlag(tileIndex)
         tiles[tileIndex].bottomBorder:Hide()
         tiles[tileIndex].leftBorder:Hide()
         tiles[tileIndex].rightBorder:Hide()
-        tiles[tileIndex].icon:SetTexture(132484)
+        tiles[tileIndex].icon:SetTexture(THEMES[currentTheme].flag)
         tiles[tileIndex].icon:SetPoint("TOPLEFT", tiles[tileIndex], "TOPLEFT", 1, -1)
         tiles[tileIndex].icon:SetPoint("BOTTOMRIGHT", tiles[tileIndex], "BOTTOMRIGHT", -2, 1)
     else
@@ -621,23 +664,24 @@ local function resetGame()
     elapsed = 0
     timerText:SetText("000")
 
-    for i = 1, SIZE * SIZE do
+    for i = 1, COLS * ROWS do
         mines[i] = false
         revealed[i] = false
         flagged[i] = false
-        clearTileLabel(tiles[i])
-        setTileRaised(tiles[i])
+        if tiles[i] then
+            clearTileLabel(tiles[i])
+            setTileRaised(tiles[i])
+        end
     end
     updateMineCounter()
-
-    faceButton:ClearAllPoints()
-    faceButton:SetPoint("CENTER", header, "CENTER", 0, 0)
-    faceButton:SetNormalTexture("Interface\\Icons\\Achievement_Character_Orc_Male")
+    if type(applyTheme) == "function" then
+        applyTheme(true)
+    end
 end
 
-for row = 1, SIZE do
-    for col = 1, SIZE do
-        local tileIndex = index(row, col)
+for row = 1, MAX_ROWS do
+    for col = 1, MAX_COLS do
+        local tileIndex = (row - 1) * MAX_COLS + col
         local tile = CreateFrame("Button", nil, board, "BackdropTemplate")
         tile:SetSize(TILE_SIZE, TILE_SIZE)
         tile:SetPoint("TOPLEFT", board, "TOPLEFT", 3 + (col - 1) * TILE_SIZE, -3 - (row - 1) * TILE_SIZE)
@@ -698,37 +742,41 @@ for row = 1, SIZE do
         end
 
         setTileRaised(tile)
+        tile.tileIndex = tileIndex
 
         tile:SetScript("OnEnter", function(self)
-            hoveredTileIndex = tileIndex
-            if leftMousePressed and not gameOver and not revealed[tileIndex] and not flagged[tileIndex] then
+            local activeIndex = self.tileIndex
+            hoveredTileIndex = activeIndex
+            if leftMousePressed and not gameOver and not revealed[activeIndex] and not flagged[activeIndex] then
                 setTilePressed(self)
             end
         end)
 
         tile:SetScript("OnLeave", function(self)
-            if hoveredTileIndex == tileIndex then
+            local activeIndex = self.tileIndex
+            if hoveredTileIndex == activeIndex then
                 hoveredTileIndex = nil
             end
-            if not revealed[tileIndex] and not flagged[tileIndex] then
+            if not revealed[activeIndex] and not flagged[activeIndex] then
                 setTileRaised(self)
             end
         end)
 
         tile:SetScript("OnMouseDown", function(self, button)
-            pressedTileIndex = tileIndex
-            hoveredTileIndex = tileIndex
+            local activeIndex = self.tileIndex
+            pressedTileIndex = activeIndex
+            hoveredTileIndex = activeIndex
             if button == "LeftButton" then
                 leftMousePressed = true
             elseif button == "RightButton" then
                 rightMousePressed = true
             end
 
-            if revealed[tileIndex] and leftMousePressed and rightMousePressed then
-                local row, col = rowCol(tileIndex)
-                for r = row - 1, row + 1 do
-                    for c = col - 1, col + 1 do
-                        if r >= 1 and r <= SIZE and c >= 1 and c <= SIZE then
+            if revealed[activeIndex] and leftMousePressed and rightMousePressed then
+                local tileRow, tileCol = rowCol(activeIndex)
+                for r = tileRow - 1, tileRow + 1 do
+                    for c = tileCol - 1, tileCol + 1 do
+                        if r >= 1 and r <= ROWS and c >= 1 and c <= COLS then
                             local neighbor = index(r, c)
                             if not revealed[neighbor] and not flagged[neighbor] then
                                 setTilePressed(tiles[neighbor])
@@ -736,25 +784,26 @@ for row = 1, SIZE do
                         end
                     end
                 end
-            elseif button == "LeftButton" and not gameOver and not revealed[tileIndex] and not flagged[tileIndex] then
+            elseif button == "LeftButton" and not gameOver and not revealed[activeIndex] and not flagged[activeIndex] then
                 setTilePressed(self)
             end
         end)
 
         tile:SetScript("OnMouseUp", function(self, button)
-            hoveredTileIndex = tileIndex
+            local activeIndex = self.tileIndex
+            hoveredTileIndex = activeIndex
 
             if button == "LeftButton" then
                 if rightMousePressed then
-                    chordTile(tileIndex)
-                elseif not revealed[tileIndex] and not flagged[tileIndex] then
-                    revealTile(tileIndex)
+                    chordTile(activeIndex)
+                elseif not revealed[activeIndex] and not flagged[activeIndex] then
+                    revealTile(activeIndex)
                 end
             elseif button == "RightButton" then
                 if leftMousePressed then
-                    chordTile(tileIndex)
-                elseif not gameOver and not revealed[tileIndex] then
-                    toggleFlag(tileIndex)
+                    chordTile(activeIndex)
+                elseif not gameOver and not revealed[activeIndex] then
+                    toggleFlag(activeIndex)
                 end
             end
 
@@ -762,23 +811,31 @@ for row = 1, SIZE do
             rightMousePressed = false
             pressedTileIndex = nil
 
-            for i = 1, SIZE * SIZE do
+            for i = 1, COLS * ROWS do
                 if not revealed[i] and not flagged[i] then
                     setTileRaised(tiles[i])
                 end
             end
         end)
 
-        tiles[tileIndex] = tile
+        tileSlots[tileIndex] = tile
     end
 end
 
-faceButton:SetScript("OnClick", resetGame)
+faceButton:SetScript("OnClick", function(self, button)
+    if button == "RightButton" then
+        cycleTheme()
+    else
+        resetGame()
+    end
+end)
 
-faceButton:SetScript("OnMouseDown", function()
-    faceButton:ClearAllPoints()
-    faceButton:SetPoint("CENTER", header, "CENTER", 2, -2)
-    playMineSound(1115)
+faceButton:SetScript("OnMouseDown", function(self, button)
+    if button == "LeftButton" then
+        faceButton:ClearAllPoints()
+        faceButton:SetPoint("CENTER", header, "CENTER", 2, -2)
+        playMineSound(1115)
+    end
 end)
 
 faceButton:SetScript("OnMouseUp", function()
@@ -816,12 +873,10 @@ highScoresButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage
 local function setHighScoresShown(shown)
     if shown then
         leaderboard:Show()
-        minesweeper:SetWidth(248)
         highScoresButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up")
         highScoresButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down")
     else
         leaderboard:Hide()
-        minesweeper:SetWidth(248)
         highScoresButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
         highScoresButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
     end
@@ -866,9 +921,237 @@ minesweeper:SetScript("OnMouseUp", function(self, button)
     rightMousePressed = false
     pressedTileIndex = nil
 
-    for i = 1, SIZE * SIZE do
+    for i = 1, COLS * ROWS do
         if not revealed[i] and not flagged[i] then
             setTileRaised(tiles[i])
         end
     end
 end)
+
+local function configureBoardSize(presetName)
+    local preset = SIZE_PRESETS[presetName]
+    if not preset then
+        preset = SIZE_PRESETS.Beginner
+        presetName = "Beginner"
+    end
+
+    currentPresetName = presetName
+    COLS = preset.cols
+    ROWS = preset.rows
+    MINE_COUNT = preset.mines
+
+    local boardWidth = (COLS * TILE_SIZE) + 6
+    local boardHeight = (ROWS * TILE_SIZE) + 6
+
+    header:SetWidth(boardWidth)
+    board:SetSize(boardWidth, boardHeight)
+    minesweeper:SetWidth(math.max(boardWidth + 26, 248))
+    minesweeper:SetHeight(boardHeight + 106)
+
+    for i = 1, MAX_COLS * MAX_ROWS do
+        mines[i] = false
+        revealed[i] = false
+        flagged[i] = false
+    end
+
+    for row = 1, 9 do
+        for col = 1, 9 do
+            local activeIndex = (row - 1) * 9 + col
+            local slot = tileSlots[(row - 1) * MAX_COLS + col]
+            if slot then
+                if row <= ROWS and col <= COLS then
+                    local activeIndex = (row - 1) * COLS + col
+                    slot.tileIndex = activeIndex
+                    slot:ClearAllPoints()
+                    slot:SetPoint("TOPLEFT", board, "TOPLEFT", 3 + (col - 1) * TILE_SIZE, -3 - (row - 1) * TILE_SIZE)
+                    slot:Show()
+                    tiles[activeIndex] = slot
+                    clearTileLabel(slot)
+                    setTileRaised(slot)
+                else
+                    slot:Hide()
+                end
+            end
+        end
+    end
+
+    for row = 1, MAX_ROWS do
+        for col = 1, MAX_COLS do
+            if row > 9 or col > 9 then
+                local slot = tileSlots[(row - 1) * MAX_COLS + col]
+                if slot then
+                    slot:Hide()
+                end
+            end
+        end
+    end
+
+    started = false
+    gameOver = false
+    won = false
+    elapsed = 0
+    timerText:SetText("000")
+    updateMineCounter()
+    if type(applyTheme) == "function" then
+        applyTheme(true)
+    end
+end
+
+local function configureBoardSizeDynamic(presetName)
+    local preset = SIZE_PRESETS[presetName]
+    if not preset then
+        preset = SIZE_PRESETS.Beginner
+        presetName = "Beginner"
+    end
+
+    currentPresetName = presetName
+    COLS = preset.cols
+    ROWS = preset.rows
+    MINE_COUNT = preset.mines
+
+    local boardWidth = (COLS * TILE_SIZE) + 6
+    local boardHeight = (ROWS * TILE_SIZE) + 6
+
+    header:SetWidth(boardWidth)
+    board:SetSize(boardWidth, boardHeight)
+    minesweeper:SetWidth(math.max(boardWidth + 26, 248))
+    minesweeper:SetHeight(boardHeight + 106)
+
+    for i = 1, MAX_COLS * MAX_ROWS do
+        mines[i] = false
+        revealed[i] = false
+        flagged[i] = false
+    end
+
+    for row = 1, MAX_ROWS do
+        for col = 1, MAX_COLS do
+            local slot = tileSlots[(row - 1) * MAX_COLS + col]
+            if slot then
+                if row <= ROWS and col <= COLS then
+                    local activeIndex = (row - 1) * COLS + col
+                    slot.tileIndex = activeIndex
+                    slot:ClearAllPoints()
+                    slot:SetPoint("TOPLEFT", board, "TOPLEFT", 3 + (col - 1) * TILE_SIZE, -3 - (row - 1) * TILE_SIZE)
+                    slot:Show()
+                    tiles[activeIndex] = slot
+                    clearTileLabel(slot)
+                    setTileRaised(slot)
+                else
+                    slot:Hide()
+                end
+            end
+        end
+    end
+
+    started = false
+    gameOver = false
+    won = false
+    elapsed = 0
+    timerText:SetText("000")
+    updateMineCounter()
+    if type(applyTheme) == "function" then
+        applyTheme(true)
+    end
+end
+
+local sizeButton = CreateFrame("Button", nil, minesweeper, "UIPanelButtonTemplate")
+sizeButton:SetSize(26, 26)
+sizeButton:SetText("")
+sizeButton:SetPoint("LEFT", mainMenuButton, "RIGHT", -3, 0)
+sizeButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+sizeButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
+
+local function updateSizeButtonDirection()
+    if currentPresetName == "Expert" then
+        sizeButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+        sizeButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
+        local normalTexture = sizeButton:GetNormalTexture()
+        local pushedTexture = sizeButton:GetPushedTexture()
+        if normalTexture and normalTexture.SetRotation then
+            normalTexture:SetRotation(-math.pi / 2)
+        end
+        if pushedTexture and pushedTexture.SetRotation then
+            pushedTexture:SetRotation(-math.pi / 2)
+        end
+    else
+        sizeButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+        sizeButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
+        local normalTexture = sizeButton:GetNormalTexture()
+        local pushedTexture = sizeButton:GetPushedTexture()
+        if normalTexture and normalTexture.SetRotation then
+            normalTexture:SetRotation(math.pi / 2)
+        end
+        if pushedTexture and pushedTexture.SetRotation then
+            pushedTexture:SetRotation(math.pi / 2)
+        end
+    end
+end
+
+updateSizeButtonDirection()
+
+local sizeOrder = { "Beginner", "Intermediate", "Expert" }
+
+sizeButton:SetScript("OnEnter", function(self)
+    local preset = SIZE_PRESETS[currentPresetName] or SIZE_PRESETS.Beginner
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(string.format("Size: %s (%dx%d)", currentPresetName, preset.cols, preset.rows))
+    GameTooltip:Show()
+end)
+sizeButton:SetScript("OnLeave", GameTooltip_Hide)
+sizeButton:SetScript("OnClick", function()
+    local nextPreset = "Beginner"
+    for i, name in ipairs(sizeOrder) do
+        if name == currentPresetName then
+            nextPreset = sizeOrder[(i % #sizeOrder) + 1]
+            break
+        end
+    end
+    configureBoardSizeDynamic(nextPreset)
+    updateSizeButtonDirection()
+end)
+
+currentTheme = "Horde"
+THEME_ORDER = { "Horde", "Alliance" }
+THEMES = {
+    Horde = {
+        face = "Interface\\Icons\\Achievement_Character_Orc_Male",
+        flag = 132484,
+        red = 0.72,
+        green = 0.18,
+        blue = 0.18,
+    },
+    Alliance = {
+        face = 236444,
+        flag = 132486,
+        red = 0.22,
+        green = 0.22,
+        blue = 0.68,
+    },
+}
+
+function applyTheme(resetFace)
+    local theme = THEMES[currentTheme]
+    mineCounter:SetTextColor(theme.red, theme.green, theme.blue)
+    timerText:SetTextColor(theme.red, theme.green, theme.blue)
+    if resetFace then
+        faceButton:ClearAllPoints()
+        faceButton:SetPoint("CENTER", header, "CENTER", 0, 0)
+        faceButton:SetNormalTexture(theme.face)
+    end
+end
+
+function cycleTheme()
+    local nextTheme = "Horde"
+    for i, name in ipairs(THEME_ORDER) do
+        if name == currentTheme then
+            nextTheme = THEME_ORDER[(i % #THEME_ORDER) + 1]
+            break
+        end
+    end
+    currentTheme = nextTheme
+    applyTheme(true)
+end
+
+applyTheme(true)
+
+configureBoardSizeDynamic("Beginner")
