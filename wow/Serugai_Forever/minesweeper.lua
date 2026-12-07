@@ -1,6 +1,4 @@
 ﻿-- TODO
--- BUG: changing theme should change the all currently placed flag icons to the new theme's flag icon
--- BUG: high score should change with size
 -- dedicated slash command
 -- more themes
 
