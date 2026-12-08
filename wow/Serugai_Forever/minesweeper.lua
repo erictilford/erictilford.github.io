@@ -16,23 +16,98 @@ local SIZE_PRESETS = {
     Expert = { cols = 30, rows = 16, mines = 99 },
 }
 
--- Add or customize themes here. THEME_ORDER controls the right-click cycle order.
+-- Theme cycle order (right-click the face to cycle)
 local currentTheme = "Horde"
-local THEME_ORDER = { "Horde", "Alliance" }
+
+local THEME_ORDER = {
+    "Horde",
+    "Alliance",
+    "Undead",
+    "Gnome",
+    "Tauren",
+    "Night Elf",
+    "Troll",
+    "Human",
+    "Cat",
+    "Fish",
+    "Squirrel",
+}
+
 local THEMES = {
     Horde = {
         face = "Interface\\Icons\\Achievement_Character_Orc_Male",
-        flag = 132484,
-        red = 0.72,
-        green = 0.18,
-        blue = 0.18,
+        flag = 132485, -- horde banner
+        red = 0.72, green = 0.18, blue = 0.18,
     },
+
     Alliance = {
         face = 236444,
-        flag = 132486,
-        red = 0.22,
-        green = 0.22,
-        blue = 0.68,
+        flag = 132486, -- alliance banner
+        red = 0.22, green = 0.22, blue = 0.68,
+    },
+
+    -- Undead - Warlock Purple
+    Undead = {
+        face = 236457,
+        flag = 132485, -- horde banner
+        red = 0.68, green = 0.37, blue = 0.84,
+    },
+
+    -- Gnome
+    Gnome = {
+        face = 4226119,
+        flag = 132486, -- alliance banner
+        -- red = 0.32, green = 0.59, blue = 0.92, -- Mage Blue
+        red = 0.93, green = 0.54, blue = 0.72, -- Paladin Pink
+    },
+
+    -- Tauren - Warrior Brown
+    Tauren = {
+        face = 236454,
+        flag = 132485, -- horde banner
+        red = 0.60, green = 0.43, blue = 0.33,
+    },
+
+    -- Night Elf - Hunter Green
+    ["Night Elf"] = {
+        face = 236449,
+        flag = 132486, -- alliance banner
+        red = 0.39, green = 0.75, blue = 0.42,
+    },
+
+    -- Troll - Rogue Yellow
+    Troll = {
+        face = 236456,
+        flag = 132485, -- horde banner
+        red = 0.94, green = 0.85, blue = 0.38,
+    },
+
+    -- Human
+    Human = {
+        face = 236447,
+        flag = 132486, -- alliance banner
+        red = 0.92, green = 0.92, blue = 0.92, -- Priest Very Light Gray
+    },
+
+    -- Cat - Druid Orange
+    Cat = {
+        face = 656578,
+        flag = 132484, -- neutral red banner
+        red = 0.93, green = 0.59, blue = 0.29,
+    },
+
+    -- Fish
+    Fish = {
+        face = 133888,
+        flag = 132484, -- neutral red banner
+        red = 0.39, green = 0.63, blue = 0.93, -- Mage Blue
+    },
+
+    -- Squirrel - Red Orange
+    Squirrel = {
+        face = 656559,
+        flag = 132484, -- neutral red banner
+        red = 0.94, green = 0.46, blue = 0.34,
     },
 }
 
