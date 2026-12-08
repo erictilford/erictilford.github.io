@@ -1120,7 +1120,7 @@ function configureBoardSize(presetName)
     end
 end
 
-local function configureBoardSizeDynamic(presetName)
+function configureBoardSizeDynamic(presetName)
     local preset = SIZE_PRESETS[presetName]
     if not preset then
         preset = SIZE_PRESETS.Beginner
