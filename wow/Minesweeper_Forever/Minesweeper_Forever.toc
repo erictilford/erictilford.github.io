@@ -2,8 +2,9 @@
 ## Title: Minesweeper Forever
 ## Notes: Play Warcraft-themed classic Minesweeper with /ms or /minesweeper
 ## Author: Serugai
-## Version: 1.0.0
+## Version: 1.0.1
 ## IconTexture: 2065634
-## SavedVariables: SerugaiForeverDB
+## SavedVariables: MinesweeperForeverDB
+## SavedVariablesPerCharacter: MinesweeperForeverCharacterDB
 
 minesweeper.lua

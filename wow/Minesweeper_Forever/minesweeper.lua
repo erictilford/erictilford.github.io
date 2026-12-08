@@ -112,6 +112,8 @@ local THEMES = {
 }
 
 local currentPresetName = "Beginner"
+local configureBoardSizeDynamic
+local updateSizeButtonDirection
 
 local minesweeper = CreateFrame("Frame", "MinesweeperForeverFrame", UIParent, "BasicFrameTemplateWithInset")
 if minesweeper.Bg then
@@ -970,6 +972,10 @@ local function setHighScoresShown(shown)
         highScoresButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
         highScoresButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
     end
+
+    if MinesweeperForeverCharacterDB then
+        MinesweeperForeverCharacterDB.scoreboardOpen = shown and true or false
+    end
 end
 
 highScoresButton:SetScript("OnEnter", function(self)
@@ -992,16 +998,43 @@ local savedVariablesLoader = CreateFrame("Frame")
 savedVariablesLoader:RegisterEvent("ADDON_LOADED")
 savedVariablesLoader:RegisterEvent("PLAYER_LOGIN")
 savedVariablesLoader:SetScript("OnEvent", function(self, event, loadedAddonName)
-    if event == "ADDON_LOADED" and loadedAddonName ~= "Minesweeper_Forever" then
-        return
-    end
+    if event == "ADDON_LOADED" then
+        if loadedAddonName ~= "Minesweeper_Forever" then
+            return
+        end
 
-    ensureScoreDatabase()
-    refreshLeaderboard()
+        ensureScoreDatabase()
 
-    if event == "PLAYER_LOGIN" then
-        print("|cff46d0c6Minesweeper Forever:|r Type |cff46d0c6/ms|r or |cff46d0c6/minesweeper|r to play!")
+        MinesweeperForeverCharacterDB = MinesweeperForeverCharacterDB or {}
+
+        -- 1. Load saved theme
+        if type(MinesweeperForeverCharacterDB.theme) == "string"
+            and THEMES[MinesweeperForeverCharacterDB.theme] then
+            currentTheme = MinesweeperForeverCharacterDB.theme
+        else
+            currentTheme = "Horde"
+            MinesweeperForeverCharacterDB.theme = currentTheme
+        end
+
+        -- 2. Load saved board size
+        local savedPreset = MinesweeperForeverCharacterDB.preset
+        if type(savedPreset) ~= "string" or not SIZE_PRESETS[savedPreset] then
+            savedPreset = "Beginner"
+            MinesweeperForeverCharacterDB.preset = savedPreset
+        end
+        configureBoardSizeDynamic(savedPreset)
+        updateSizeButtonDirection()
+
+        -- 3. Load saved scoreboard open/close state
+        local isScoreboardOpen = MinesweeperForeverCharacterDB.scoreboardOpen == true
+        setHighScoresShown(isScoreboardOpen)
+
+        applyTheme(true)
         self:UnregisterEvent("ADDON_LOADED")
+    elseif event == "PLAYER_LOGIN" then
+        applyTheme(true)
+
+        print("|cff46d0c6Minesweeper Forever:|r Type |cff46d0c6/ms|r or |cff46d0c6/minesweeper|r to play!")
         self:UnregisterEvent("PLAYER_LOGIN")
     end
 end)
@@ -1018,7 +1051,7 @@ minesweeper:SetScript("OnMouseUp", function(self, button)
     end
 end)
 
-local function configureBoardSize(presetName)
+function configureBoardSize(presetName)
     local preset = SIZE_PRESETS[presetName]
     if not preset then
         preset = SIZE_PRESETS.Beginner
@@ -1153,7 +1186,7 @@ sizeButton:SetPoint("TOPLEFT", minesweeper, "TOPLEFT", -2, 1) -- size button pos
 sizeButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
 sizeButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
 
-local function updateSizeButtonDirection()
+function updateSizeButtonDirection()
     if currentPresetName == "Expert" then
         sizeButton:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
         sizeButton:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
@@ -1198,11 +1231,16 @@ sizeButton:SetScript("OnClick", function()
             break
         end
     end
+
+    MinesweeperForeverCharacterDB = MinesweeperForeverCharacterDB or {}
+    MinesweeperForeverCharacterDB.preset = nextPreset
+
     configureBoardSizeDynamic(nextPreset)
     updateSizeButtonDirection()
 end)
 
 function applyTheme(resetFace)
+
     local theme = THEMES[currentTheme]
     mineCounter:SetTextColor(theme.red, theme.green, theme.blue)
     timerText:SetTextColor(theme.red, theme.green, theme.blue)
@@ -1223,13 +1261,19 @@ end
 
 function cycleTheme()
     local nextTheme = "Horde"
+
     for i, name in ipairs(THEME_ORDER) do
         if name == currentTheme then
             nextTheme = THEME_ORDER[(i % #THEME_ORDER) + 1]
             break
         end
     end
+
     currentTheme = nextTheme
+
+    -- Save the selection for this character
+    MinesweeperForeverCharacterDB.theme = currentTheme
+
     applyTheme(true)
 end
 

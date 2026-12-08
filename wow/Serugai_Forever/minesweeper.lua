@@ -1,7 +1,8 @@
 ﻿-- TODO
--- more themes
 
 SerugaiForever = SerugaiForever or {}
+
+print("Minesweeper: Character DB at file start:", type(MinesweeperForeverCharacterDB))
 
 local COLS = 9
 local ROWS = 9
@@ -339,17 +340,13 @@ local function formatScoreDate(dateText)
 end
 
 local function ensureScoreDatabase()
-    SerugaiForeverDB = SerugaiForeverDB or {}
+    MinesweeperForeverDB = MinesweeperForeverDB or {}
 
-    if type(SerugaiForeverDB.accountWideMinesweeper) ~= "table" then
-        SerugaiForeverDB.accountWideMinesweeper =
-            type(SerugaiForeverDB.minesweeper) == "table"
-            and SerugaiForeverDB.minesweeper
-            or {}
+    if type(MinesweeperForeverDB.highScores) ~= "table" then
+        MinesweeperForeverDB.highScores = {}
     end
 
-    SerugaiForeverDB.minesweeper = SerugaiForeverDB.accountWideMinesweeper
-    return SerugaiForeverDB.accountWideMinesweeper
+    return MinesweeperForeverDB.highScores
 end
 
 ensureScoreDatabase()
@@ -1002,20 +999,29 @@ resetGame()
 refreshLeaderboard()
 
 local savedVariablesLoader = CreateFrame("Frame")
-savedVariablesLoader:RegisterEvent("ADDON_LOADED")
 savedVariablesLoader:RegisterEvent("PLAYER_LOGIN")
-savedVariablesLoader:SetScript("OnEvent", function(self, event, loadedAddonName)
-    if event == "ADDON_LOADED" and loadedAddonName ~= "Serugai_Forever" then
-        return
+
+savedVariablesLoader:SetScript("OnEvent", function(self, event)
+    -- Initialize databases
+    MinesweeperForeverDB = MinesweeperForeverDB or {}
+    MinesweeperForeverCharacterDB = MinesweeperForeverCharacterDB or {}
+
+    -- Restore this character's saved theme
+    local savedTheme = MinesweeperForeverCharacterDB.theme
+
+    if type(savedTheme) ~= "string" or not THEMES[savedTheme] then
+        savedTheme = "Horde"
+        MinesweeperForeverCharacterDB.theme = savedTheme
     end
 
-    ensureScoreDatabase()
+    currentTheme = savedTheme
+
+    print("Minesweeper: Restored character theme:", currentTheme)
+
+    applyTheme(true)
     refreshLeaderboard()
 
-    if event == "PLAYER_LOGIN" then
-        self:UnregisterEvent("ADDON_LOADED")
-        self:UnregisterEvent("PLAYER_LOGIN")
-    end
+    self:UnregisterEvent("PLAYER_LOGIN")
 end)
 
 minesweeper:SetScript("OnMouseUp", function(self, button)
@@ -1242,6 +1248,10 @@ function cycleTheme()
         end
     end
     currentTheme = nextTheme
+
+    MinesweeperForeverCharacterDB = MinesweeperForeverCharacterDB or {}
+    MinesweeperForeverCharacterDB.theme = currentTheme
+
     applyTheme(true)
 end
 
@@ -1258,6 +1268,8 @@ SlashCmdList["SERUGAIMINESWEEPER"] = function()
         frame:Show()
     end
 end
+
+print("Minesweeper: Character DB at file end:", type(MinesweeperForeverCharacterDB))
 
 applyTheme(true)
 
