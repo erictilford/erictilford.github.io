@@ -127,7 +127,14 @@ minesweeper:SetMovable(true)
 minesweeper:EnableMouse(true)
 minesweeper:RegisterForDrag("LeftButton")
 minesweeper:SetScript("OnDragStart", minesweeper.StartMoving)
-minesweeper:SetScript("OnDragStop", minesweeper.StopMovingOrSizing)
+minesweeper:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local point, relativeTo, relativePoint, xOfs, yOfs = self:GetPoint()
+    if point and xOfs and yOfs then
+        self:ClearAllPoints()
+        self:SetPoint(point, relativeTo, relativePoint, math.floor(xOfs + 0.5), math.floor(yOfs + 0.5))
+    end
+end)
 minesweeper:Hide()
 minesweeper.TitleText:SetText("Minesweeper")
 minesweeper.TitleText:SetPoint("TOP", minesweeper, "TOP", 0, -6)
@@ -493,10 +500,17 @@ local function setTileRaised(tile)
     tile:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = nil })
     tile:SetBackdropColor(0.58, 0.58, 0.58, 1)
 
-    tile.topBorder:SetHeight(2)
-    tile.bottomBorder:SetHeight(2)
-    tile.leftBorder:SetWidth(2)
-    tile.rightBorder:SetWidth(2)
+    if PixelUtil then
+        PixelUtil.SetHeight(tile.topBorder, 2)
+        PixelUtil.SetHeight(tile.bottomBorder, 2)
+        PixelUtil.SetWidth(tile.leftBorder, 2)
+        PixelUtil.SetWidth(tile.rightBorder, 2)
+    else
+        tile.topBorder:SetHeight(2)
+        tile.bottomBorder:SetHeight(2)
+        tile.leftBorder:SetWidth(2)
+        tile.rightBorder:SetWidth(2)
+    end
 
     tile.topBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
     tile.topBorder:SetVertexColor(0.68, 0.68, 0.68, 1)
@@ -521,10 +535,17 @@ local function setTilePressed(tile)
     tile:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = nil })
     tile:SetBackdropColor(0.42, 0.42, 0.42, 1)
 
-    tile.topBorder:SetHeight(1)
-    tile.bottomBorder:SetHeight(1)
-    tile.leftBorder:SetWidth(1)
-    tile.rightBorder:SetWidth(1)
+    if PixelUtil then
+        PixelUtil.SetHeight(tile.topBorder, 1)
+        PixelUtil.SetHeight(tile.bottomBorder, 1)
+        PixelUtil.SetWidth(tile.leftBorder, 1)
+        PixelUtil.SetWidth(tile.rightBorder, 1)
+    else
+        tile.topBorder:SetHeight(1)
+        tile.bottomBorder:SetHeight(1)
+        tile.leftBorder:SetWidth(1)
+        tile.rightBorder:SetWidth(1)
+    end
 
     tile.topBorder:SetTexture("Interface\\Buttons\\WHITE8X8")
     tile.topBorder:SetVertexColor(0.18, 0.18, 0.18, 1)
@@ -825,6 +846,10 @@ for row = 1, MAX_ROWS do
         tile.hitRight:SetWidth(1)
 
         for _, border in ipairs({ tile.hitTop, tile.hitBottom, tile.hitLeft, tile.hitRight }) do
+            if border.SetSnapToPixelGrid then
+                border:SetSnapToPixelGrid(false)
+                border:SetTexelSnappingBias(0)
+            end
             border:SetTexture("Interface\\Buttons\\WHITE8X8")
             border:SetVertexColor(0.72, 0.18, 0.18, 1)
             border:Hide()
