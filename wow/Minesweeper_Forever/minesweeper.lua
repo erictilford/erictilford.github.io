@@ -1,5 +1,5 @@
 ﻿-- TODO
--- more themes
+-- more themes!
 
 MinesweeperForever = MinesweeperForever or {}
 
