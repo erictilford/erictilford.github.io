@@ -37,7 +37,7 @@ local THEMES = {
     Horde = {
         face = "Interface\\Icons\\Achievement_Character_Orc_Male",
         flag = 132485, -- horde banner
-        red = 0.72, green = 0.18, blue = 0.18,
+        red = 0.68, green = 0.20, blue = 0.20,
     },
 
     Alliance = {
@@ -114,6 +114,8 @@ local THEMES = {
 local currentPresetName = "Beginner"
 local configureBoardSizeDynamic
 local updateSizeButtonDirection
+local updateMinimapButtonPosition
+local setMinimapButtonShown
 
 local minesweeper = CreateFrame("Frame", "MinesweeperForeverFrame", UIParent, "BasicFrameTemplateWithInset")
 if minesweeper.Bg then
@@ -136,6 +138,26 @@ minesweeper:SetScript("OnDragStop", function(self)
     end
 end)
 minesweeper:Hide()
+local function snapFrameToPixels(frame)
+    local left = frame:GetLeft()
+    local top = frame:GetTop()
+    if left and top then
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", math.floor(left + 0.5), math.floor(top + 0.5))
+    end
+end
+
+minesweeper:SetScript("OnShow", function(self)
+    snapFrameToPixels(self)
+    if not started and not gameOver and type(configureBoardSizeDynamic) == "function" then
+        configureBoardSizeDynamic(currentPresetName)
+        updateSizeButtonDirection()
+    end
+end)
+minesweeper:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    snapFrameToPixels(self)
+end)
 minesweeper.TitleText:SetText("Minesweeper")
 minesweeper.TitleText:SetPoint("TOP", minesweeper, "TOP", 0, -6)
 
@@ -1029,6 +1051,8 @@ savedVariablesLoader:SetScript("OnEvent", function(self, event, loadedAddonName)
         end
 
         ensureScoreDatabase()
+        updateMinimapButtonPosition(MinesweeperForeverDB.minimapAngle or 220)
+        setMinimapButtonShown(not MinesweeperForeverDB.hideMinimap)
 
         MinesweeperForeverCharacterDB = MinesweeperForeverCharacterDB or {}
 
@@ -1302,10 +1326,105 @@ function cycleTheme()
     applyTheme(true)
 end
 
+-- Minimap Button (Icon: 2065634)
+local minimapButton = CreateFrame("Button", "MinesweeperForeverMinimapButton", Minimap)
+minimapButton:SetSize(31, 31)
+minimapButton:SetFrameStrata("MEDIUM")
+minimapButton:SetFrameLevel(8)
+minimapButton:EnableMouse(true)
+minimapButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+minimapButton:RegisterForDrag("LeftButton")
+minimapButton:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+
+local minimapOverlay = minimapButton:CreateTexture(nil, "OVERLAY")
+minimapOverlay:SetSize(53, 53)
+minimapOverlay:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+minimapOverlay:SetPoint("TOPLEFT")
+
+local minimapIcon = minimapButton:CreateTexture(nil, "BACKGROUND")
+minimapIcon:SetSize(18, 18)
+minimapIcon:SetTexture(2065634)
+minimapIcon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+minimapIcon:SetPoint("CENTER", 0, 0)
+
+if minimapButton.CreateMaskTexture then
+    local mask = minimapButton:CreateMaskTexture()
+    mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(minimapIcon)
+    minimapIcon:AddMaskTexture(mask)
+end
+
+function updateMinimapButtonPosition(angle)
+    local rad = math.rad(angle or 220)
+    local radius = 105
+    local x = math.cos(rad) * radius
+    local y = math.sin(rad) * radius
+    minimapButton:ClearAllPoints()
+    minimapButton:SetPoint("CENTER", Minimap, "CENTER", x, y)
+end
+
+function setMinimapButtonShown(shown)
+    MinesweeperForeverDB = MinesweeperForeverDB or {}
+    MinesweeperForeverDB.hideMinimap = not shown
+    if shown then
+        minimapButton:Show()
+    else
+        minimapButton:Hide()
+    end
+end
+
+minimapButton:SetScript("OnDragStart", function(self)
+    self:SetScript("OnUpdate", function()
+        local mx, my = Minimap:GetCenter()
+        local cx, cy = GetCursorPosition()
+        local scale = Minimap:GetEffectiveScale()
+        cx, cy = cx / scale, cy / scale
+        local angle = math.deg(math.atan2(cy - my, cx - mx))
+        MinesweeperForeverDB = MinesweeperForeverDB or {}
+        MinesweeperForeverDB.minimapAngle = angle
+        updateMinimapButtonPosition(angle)
+    end)
+end)
+
+minimapButton:SetScript("OnDragStop", function(self)
+    self:SetScript("OnUpdate", nil)
+end)
+
+minimapButton:SetScript("OnClick", function(self, button)
+    local frame = MinesweeperForever.minesweeper
+    if not frame then return end
+    if frame:IsShown() then
+        frame:Hide()
+    else
+        frame:Show()
+    end
+end)
+
+minimapButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:AddLine("Minesweeper Forever", 0.27, 0.82, 0.78)
+    GameTooltip:AddLine("Left-Click: Toggle Minesweeper", 1, 1, 1)
+    GameTooltip:AddLine("Drag: Move Minimap Icon", 0.7, 0.7, 0.7)
+    GameTooltip:Show()
+end)
+
+minimapButton:SetScript("OnLeave", GameTooltip_Hide)
+
+updateMinimapButtonPosition(220)
+
 SLASH_MINESWEEPERFOREVER1 = "/ms"
 SLASH_MINESWEEPERFOREVER2 = "/minesweeper"
 
-SlashCmdList["MINESWEEPERFOREVER"] = function()
+SlashCmdList["MINESWEEPERFOREVER"] = function(msg)
+    local cmd = (msg or ""):match("^%s*(.-)%s*$"):lower()
+
+    if cmd == "minimap" then
+        local shouldShow = not minimapButton:IsShown()
+        setMinimapButtonShown(shouldShow)
+        print("|cff46d0c6Minesweeper Forever:|r Minimap icon " .. (shouldShow and "shown." or "hidden."))
+        return
+    end
+
     local frame = MinesweeperForever.minesweeper
     if not frame then return end
 
