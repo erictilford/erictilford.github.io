@@ -1,5 +1,10 @@
 ﻿-- TODO
 -- more themes!
+-- Night Elf wisp death icon?
+-- Start saving statistics
+-- Flag icon adjustment?
+-- Random theme
+-- Text Highlight color for system messages, etc.
 
 MinesweeperForever = MinesweeperForever or {}
 
