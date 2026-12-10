@@ -37,77 +37,77 @@ local THEMES = {
     Horde = {
         face = "Interface\\Icons\\Achievement_Character_Orc_Male",
         flag = 132485, -- horde banner
-        red = 0.68, green = 0.20, blue = 0.20,
+        color = "#af2222",
     },
 
     Alliance = {
         face = 236444,
         flag = 132486, -- alliance banner
-        red = 0.22, green = 0.22, blue = 0.68,
+        color = "#466ab9",
     },
 
     -- Undead - Warlock Purple
     Undead = {
         face = 236457,
         flag = 132485, -- horde banner
-        red = 0.68, green = 0.37, blue = 0.84,
+        color = "#AD5ED6",
     },
 
     -- Gnome
     Gnome = {
         face = 4226119,
         flag = 132486, -- alliance banner
-        -- red = 0.32, green = 0.59, blue = 0.92, -- Mage Blue
-        red = 0.93, green = 0.54, blue = 0.72, -- Paladin Pink
+        -- color = "#5296EB", -- Mage Blue
+        color = "#ED8AB8", -- Paladin Pink
     },
 
     -- Tauren - Warrior Brown
     Tauren = {
         face = 236454,
         flag = 132485, -- horde banner
-        red = 0.60, green = 0.43, blue = 0.33,
+        color = "#996E54",
     },
 
     -- Night Elf - Hunter Green
     ["Night Elf"] = {
         face = 236449,
         flag = 132486, -- alliance banner
-        red = 0.39, green = 0.75, blue = 0.42,
+        color = "#64af6a",
     },
 
     -- Troll - Rogue Yellow
     Troll = {
         face = 236456,
         flag = 132485, -- horde banner
-        red = 0.94, green = 0.85, blue = 0.38,
+        color = "#e9d572",
     },
 
     -- Human
     Human = {
         face = 236447,
         flag = 132486, -- alliance banner
-        red = 0.92, green = 0.92, blue = 0.92, -- Priest Very Light Gray
+        color = "#dfdfdf", -- Priest Very Light Gray
     },
 
     -- Cat - Druid Orange
     Cat = {
         face = 656578,
         flag = 132484, -- neutral red banner
-        red = 0.93, green = 0.59, blue = 0.29,
+        color = "#ED964A",
     },
 
     -- Fish
     Fish = {
         face = 133888,
         flag = 132484, -- neutral red banner
-        red = 0.39, green = 0.63, blue = 0.93, -- Mage Blue
+        color = "#63A1ED", -- Mage Blue
     },
 
     -- Squirrel - Red Orange
     Squirrel = {
         face = 656559,
         flag = 132484, -- neutral red banner
-        red = 0.94, green = 0.46, blue = 0.34,
+        color = "#F07557",
     },
 }
 
@@ -1288,11 +1288,19 @@ sizeButton:SetScript("OnClick", function()
     updateSizeButtonDirection()
 end)
 
-function applyTheme(resetFace)
+local function hexToRGB(hex)
+    hex = (hex or "#FFFFFF"):gsub("#", "")
+    local r = tonumber(hex:sub(1, 2), 16) or 255
+    local g = tonumber(hex:sub(3, 4), 16) or 255
+    local b = tonumber(hex:sub(5, 6), 16) or 255
+    return r / 255, g / 255, b / 255
+end
 
+function applyTheme(resetFace)
     local theme = THEMES[currentTheme]
-    mineCounter:SetTextColor(theme.red, theme.green, theme.blue)
-    timerText:SetTextColor(theme.red, theme.green, theme.blue)
+    local r, g, b = hexToRGB(theme.color)
+    mineCounter:SetTextColor(r, g, b)
+    timerText:SetTextColor(r, g, b)
 
     -- Update all currently placed flags
     for i = 1, COLS * ROWS do
