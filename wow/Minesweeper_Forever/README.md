@@ -12,7 +12,9 @@ Pass the time during flight paths, raid breaks, or dungeon queues with a faithfu
 
 ## Commands & Controls
 
-* `/ms` or `/minesweeper` — Toggle the Minesweeper window open or closed.
+* `/ms` or `/minesweeper` - Toggle the Minesweeper window open or closed.
+* `/ms minimap` - Toggle the minimap icon hidden/shown.
+* `/ms stats` - Print account-wide win/loss statistics.
 * **Left-Click Tile:** Reveal a tile.
 * **Right-Click Tile:** Place or remove a flag.
 * **Left + Right-Click (Chord) Revealed Number:** Automatically clear all adjacent unflagged tiles once the required number of flags are placed.

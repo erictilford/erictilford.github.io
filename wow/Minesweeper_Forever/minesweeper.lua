@@ -1,12 +1,18 @@
 ﻿-- TODO
--- more themes!
+-- More Themes!
 -- Night Elf wisp death icon?
--- Start saving statistics
 -- Flag icon adjustment?
 -- Random theme
--- Text Highlight color for system messages, etc.
+-- /ms help command 
 
 MinesweeperForever = MinesweeperForever or {}
+
+local SYSTEM_HIGHLIGHT_COLOR = "#ff5050"
+
+local function highlightText(text)
+    local hex = (SYSTEM_HIGHLIGHT_COLOR or "#FFFFFF"):gsub("#", "")
+    return string.format("|cff%s%s|r", hex, tostring(text))
+end
 
 local COLS = 9
 local ROWS = 9
@@ -374,9 +380,47 @@ local function ensureScoreDatabase()
         MinesweeperForeverDB.highScores = {}
     end
 
+    if type(MinesweeperForeverDB.stats) ~= "table" then
+        MinesweeperForeverDB.stats = {}
+    end
+
+    if type(MinesweeperForeverDB.stats.wins) ~= "table" then
+        MinesweeperForeverDB.stats.wins = {}
+    end
+
+    for presetName in pairs(SIZE_PRESETS) do
+        if type(MinesweeperForeverDB.stats.wins[presetName]) ~= "number" then
+            MinesweeperForeverDB.stats.wins[presetName] = 0
+        end
+    end
+
+    if type(MinesweeperForeverDB.stats.deaths) ~= "number" then
+        MinesweeperForeverDB.stats.deaths = 0
+    end
+
     return MinesweeperForeverDB.highScores
 end
 ensureScoreDatabase()
+
+local function recordWin(presetName)
+    ensureScoreDatabase()
+    local mode = SIZE_PRESETS[presetName] and presetName or "Beginner"
+    MinesweeperForeverDB.stats.wins[mode] = (MinesweeperForeverDB.stats.wins[mode] or 0) + 1
+end
+
+local function recordDeath()
+    ensureScoreDatabase()
+    MinesweeperForeverDB.stats.deaths = (MinesweeperForeverDB.stats.deaths or 0) + 1
+end
+
+local function getTotalWins()
+    ensureScoreDatabase()
+    local total = 0
+    for presetName in pairs(SIZE_PRESETS) do
+        total = total + (MinesweeperForeverDB.stats.wins[presetName] or 0)
+    end
+    return total
+end
 
 local function refreshLeaderboard()
     local scores = ensureScoreDatabase()
@@ -686,6 +730,7 @@ local function revealTile(tileIndex)
                 tiles[i].rightBorder:Hide()
             end
         end
+        recordDeath()
         playMineSound(8959)
         return
     end
@@ -729,6 +774,7 @@ local function revealTile(tileIndex)
         end
         updateMineCounter()
         playMineSound(888)
+        recordWin(currentPresetName)
         saveHighScore()
     end
 end
@@ -1088,7 +1134,7 @@ savedVariablesLoader:SetScript("OnEvent", function(self, event, loadedAddonName)
     elseif event == "PLAYER_LOGIN" then
         applyTheme(true)
 
-        print("|cff46d0c6Minesweeper Forever:|r Type |cff46d0c6/ms|r or |cff46d0c6/minesweeper|r to play!")
+        print(highlightText("Minesweeper Forever:") .. " Type " .. highlightText("/ms") .. " or " .. highlightText("/minesweeper") .. " to play!")
         self:UnregisterEvent("PLAYER_LOGIN")
     end
 end)
@@ -1414,8 +1460,9 @@ minimapButton:SetScript("OnClick", function(self, button)
 end)
 
 minimapButton:SetScript("OnEnter", function(self)
+    local r, g, b = hexToRGB(SYSTEM_HIGHLIGHT_COLOR)
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-    GameTooltip:AddLine("Minesweeper Forever", 0.27, 0.82, 0.78)
+    GameTooltip:AddLine("Minesweeper Forever", r, g, b)
     GameTooltip:AddLine("Left-Click: Toggle Minesweeper", 1, 1, 1)
     GameTooltip:AddLine("Drag: Move Minimap Icon", 0.7, 0.7, 0.7)
     GameTooltip:Show()
@@ -1431,12 +1478,27 @@ SLASH_MINESWEEPERFOREVER2 = "/minesweeper"
 SlashCmdList["MINESWEEPERFOREVER"] = function(msg)
     local cmd = (msg or ""):match("^%s*(.-)%s*$"):lower()
 
-    if cmd == "minimap" then
+    if cmd == "minimap" or cmd == "toggle" or cmd == "mm" or cmd == "m"then
         local shouldShow = not minimapButton:IsShown()
         setMinimapButtonShown(shouldShow)
-        print("|cff46d0c6Minesweeper Forever:|r Minimap icon " .. (shouldShow and "shown." or "hidden."))
+        print(highlightText("Minesweeper Forever:") .. " Minimap icon " .. (shouldShow and "shown." or "hidden."))
         return
     end
+
+    if cmd == "stats" or cmd == "statistics" or cmd == "s" then
+        ensureScoreDatabase()
+        local w = MinesweeperForeverDB.stats.wins
+        local totalWins = getTotalWins()
+        local deaths = MinesweeperForeverDB.stats.deaths or 0
+        print(string.format("%s Wins: %d (Beginner: %d, Intermediate: %d, Expert: %d) | Deaths: %d",
+            highlightText("Minesweeper Forever:"),
+            totalWins,
+            w.Beginner or 0,
+            w.Intermediate or 0,
+            w.Expert or 0,
+            deaths))
+        return
+    end    
 
     local frame = MinesweeperForever.minesweeper
     if not frame then return end
